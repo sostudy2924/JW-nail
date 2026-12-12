@@ -134,7 +134,7 @@ span.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 6px}
 <section class="card" id="menu">
   <h2>메뉴</h2>
   <div class="utabs" id="menuTabs" role="tablist" aria-label="가격표 종류">
-    <button role="tab" data-mt="nail" aria-selected="true">손관리</button><button role="tab" data-mt="pedi" aria-selected="false">발관리</button><button role="tab" data-mt="extra" aria-selected="false">제거 · 추가</button><button role="tab" data-mt="visit" aria-selected="false">출장비</button><button role="tab" data-mt="all" aria-selected="false">가격표 원본</button>
+    <button role="tab" data-mt="nail" aria-selected="true">손관리</button><button role="tab" data-mt="pedi" aria-selected="false">발관리</button><button role="tab" data-mt="extra" aria-selected="false">제거·추가</button><button role="tab" data-mt="visit" aria-selected="false">출장비</button><button role="tab" data-mt="all" aria-selected="false">원본</button>
   </div>
   <div id="menuBody" class="pl"></div>
   <a class="btn main go-book" href="#book">예약하러 가기</a>
@@ -424,7 +424,34 @@ h2:not(.z),.step h3:not(.z),.pl h3:not(.z),.tl-h:not(.z),.off-h:not(.z),.tabs a.
 .sv .ds,.pick .en,.pl .n small,.cnt .lb .en,.row .en{color:var(--sub);font-size:14.5px}
 .meta{color:var(--sub)!important}
 .tl-e{color:#bdb4b6}
+
+/* 휴대폰 최적화 */
+@media (max-width:480px){
+  .hero[data-hero=minimal]{padding:26px 16px 20px}
+  .hero[data-hero=minimal] .logo{font-size:64px}
+  .hero[data-hero=minimal] .sub{margin-top:8px;max-width:230px;font-size:12px}
+  .hero[data-hero=minimal] .meta{margin-top:12px}
+  section.card{padding:22px 16px 28px;min-height:60vh}
+  .tabs a{padding:14px 6px;font-size:15px}
+  .utabs{margin:0 -16px 4px;padding:0 16px}
+  .utabs button{padding:0 10px;font-size:14.5px}
+  .step{padding-block:22px}
+  .cal button{height:42px;width:42px;font-size:15px}
+  .times{gap:6px}.times button{height:44px;font-size:15px}
+  .sv{padding:14px 0;gap:12px}
+  .pick,.cnt{gap:10px}
+  .pick .p,.cnt .ctl{flex:none}
+  .bar>div{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  .bar .btn{padding:0 18px;height:50px}
+  .dlg>div{padding:22px 16px calc(16px + env(safe-area-inset-bottom));max-height:88vh}
+  .acc{flex-direction:column;align-items:stretch}
+  .acc-b{flex-direction:row}.acc-b .btn{flex:1}
+  .info dl{grid-template-columns:4em minmax(0,1fr)}
+  .stat{gap:16px;flex-wrap:wrap}
+  .acal button{height:48px}
+}
+.seg input:checked+span{background:var(--pk);color:#fff}
 </style>
-<script type="module" src="app.js?v=29"></script>
+<script type="module" src="app.js?v=30"></script>
 </body>
 </html>

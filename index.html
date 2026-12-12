@@ -357,12 +357,12 @@ footer .logo{font-size:36px;display:block}
 <section class="card info" id="info">
   <h2>안내</h2>
   <dl>
-    <dt>운영</dt><dd>지인 전용 · 사전 예약</dd>
-    <dt>지역</dt><dd>논산 · 대전 출장</dd>
-    <dt>출장비</dt><dd id="infoVisit"></dd>
-    <dt>제거</dt><dd>자샵 10,000원 (손젤과 함께면 무료)<br>타샵 15,000원</dd>
-    <dt>예약금</dt><dd>10,000원 · 시술 금액에서 차감<br>전날·당일 변경·취소 시 환불 불가</dd>
-    <dt>취소</dt><dd>내 예약에서 취소</dd>
+    <div class="ic"><dt>운영</dt><dd>지인 전용 · 사전 예약</dd></div>
+    <div class="ic"><dt>지역</dt><dd>논산 · 대전 출장</dd></div>
+    <div class="ic"><dt>출장비</dt><dd id="infoVisit"></dd></div>
+    <div class="ic"><dt>제거</dt><dd>자샵 10,000원 (손젤과 함께면 무료)<br>타샵 15,000원</dd></div>
+    <div class="ic"><dt>예약금</dt><dd>10,000원 · 시술 금액에서 차감<br>전날·당일 변경·취소 시 환불 불가</dd></div>
+    <div class="ic"><dt>취소</dt><dd>내 예약에서 취소</dd></div>
   </dl>
 </section>
 <footer><span class="logo">Thank you</span>See you again<br><button class="adm-link" id="admLink">예약 관리</button></footer>
@@ -504,7 +504,22 @@ body:not([data-page=menu]) .hero[data-hero=minimal] .sub,body:not([data-page=men
 .sv:first-of-type,.pick:first-child,.cnt:first-child{margin-top:0}
 .svnote+.sv{margin-top:10px}
 .sv[aria-pressed=true],.pick[aria-pressed=true]{border-color:var(--pk)!important;box-shadow:inset 0 0 0 1px var(--pk);background:var(--pk-bg)}
+
+/* ---- 카드형 통일 ---- */
+.info dl{display:flex!important;flex-direction:column;gap:10px}
+.ic{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:14px}
+.ic dt{color:var(--sub);font-size:14px}.ic dd{font-weight:500}
+.bk,.qa,.pq{border:1px solid var(--line)!important;border-radius:14px;padding:14px 16px!important;margin-top:10px;background:var(--card)}
+.bk:first-child,.qa:first-child{margin-top:0}
+.pq-body{border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:6px 16px 14px;margin-top:-6px}
+.pq[aria-expanded=true]{border-radius:14px 14px 0 0;border-bottom:0!important}
+.day{border-bottom:0;margin-top:24px;padding-bottom:0}
+.step{border-top:0;padding-block:20px}
+.step.done{border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}
+#stTime.done{margin-top:0}
+.bk .pay{border:0;border-top:1px solid var(--line);border-radius:0;padding:4px 0 0}
+.step h3{margin-bottom:14px}
 </style>
-<script type="module" src="app.js?v=38"></script>
+<script type="module" src="app.js?v=39"></script>
 </body>
 </html>

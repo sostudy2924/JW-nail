@@ -203,19 +203,18 @@ textarea{min-height:96px;resize:vertical}
     <h3><span class="no">1</span>날짜</h3>
     <div class="cal-h"><button id="prev" aria-label="이전 달">‹</button><strong id="calT"></strong><button id="next" aria-label="다음 달">›</button></div>
     <div class="cal" id="cal"></div>
-    <div class="legend"><span>오늘부터 1년 뒤까지 예약할 수 있어요</span><span id="calNote"></span></div>
+    <div class="legend"><span>1년 뒤까지 예약할 수 있어요.</span><span id="calNote"></span></div>
   </div>
-  <div class="step"><h3><span class="no">2</span>시간</h3><p class="muted" style="margin:-6px 0 12px">시술을 고르면 걸리는 시간만큼 이어서 비어 있는지 다시 확인해요.</p>
-    <div class="times" id="times"></div>
-    <p class="tnote"><b>손톱 상태나 디자인에 따라 시술시간이 달라질 수 있어요.</b> 손상이 심하거나 아트가 많으면 더 걸릴 수 있어서, 넉넉하게 시간을 비워두시면 좋아요.</p></div>
-  <div class="step"><h3><span class="no">3</span>시술 메뉴 <span>네일 · 페디 각각 하나씩 고를 수 있어요</span></h3><div class="utabs" id="svcTabs" role="tablist" aria-label="시술 종류"><button role="tab" data-st="네일" aria-selected="true">네일</button><button role="tab" data-st="페디" aria-selected="false">페디</button></div><div id="svc"></div></div>
+  <div class="step"><h3><span class="no">2</span>시간</h3><div class="times" id="times"></div>
+    <p class="tnote"><b>손톱 상태나 디자인에 따라 더 걸릴 수 있어요.</b> 시간은 여유 있게 잡아주세요.</p></div>
+  <div class="step"><h3><span class="no">3</span>시술 메뉴 <span>네일·페디 하나씩</span></h3><div class="utabs" id="svcTabs" role="tablist" aria-label="시술 종류"><button role="tab" data-st="네일" aria-selected="true">네일</button><button role="tab" data-st="페디" aria-selected="false">페디</button></div><div id="svc"></div></div>
   <div class="step"><h3><span class="no">4</span>제거 · 추가 메뉴 <span>선택 사항</span></h3><div id="opts"></div></div>
-  <div class="step"><h3><span class="no">5</span>방문 장소 <span>하나 선택</span></h3><div id="loc"></div><div id="locEtcWrap" hidden><label class="f" for="locEtc">방문 장소</label><input class="t" id="locEtc" maxlength="60" placeholder="예: 강경읍, 계룡시 등 동네나 건물"><p class="muted" style="margin:6px 0 0">출장비는 장소를 보고 따로 알려드려요.</p></div></div>
+  <div class="step"><h3><span class="no">5</span>방문 장소 <span>하나 선택</span></h3><div id="loc"></div><div id="locEtcWrap" hidden><label class="f" for="locEtc">방문 장소</label><input class="t" id="locEtc" maxlength="60" placeholder="예: 계룡시 ○○아파트"><p class="muted" style="margin:6px 0 0">출장비는 따로 연락드릴게요.</p></div></div>
   <div class="step">
     <h3><span class="no">6</span>예약자 정보</h3>
     <label class="f" for="nm">이름</label><input class="t" id="nm" autocomplete="name" maxlength="20">
     <label class="f" for="ph">연락처</label><input class="t" id="ph" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" maxlength="13">
-    <label class="f" for="ds">원하는 디자인 · 요청사항</label><textarea id="ds" maxlength="500" placeholder="원하는 색과 분위기, 손톱 길이, 제거가 필요한지, 알레르기 같은 주의사항을 적어주세요"></textarea>
+    <label class="f" for="ds">원하는 디자인 · 요청사항</label><textarea id="ds" maxlength="500" placeholder="색, 분위기, 길이, 제거 여부, 알레르기 등"></textarea>
     <label class="f">참고 사진 <span id="phCnt">최대 3장</span></label>
     <div class="photos" id="photos"></div>
     <p class="err" id="phErr" hidden></p>
@@ -252,7 +251,7 @@ textarea{min-height:96px;resize:vertical}
   <h2>내 예약</h2>
   <div id="accMine"></div>
   <div class="inl"><input class="t" id="findIn" placeholder="예약번호로 찾기" autocomplete="off" aria-label="예약번호"><button class="btn" id="findBtn">찾기</button></div>
-  <p class="muted" style="margin:0 0 8px">이 기기에서 한 예약은 자동으로 보여요. 계정을 연결하지 않았다면 다른 기기에서는 예약번호로 찾아주세요.</p>
+  <p class="muted" style="margin:0 0 8px">다른 기기에서는 계정 연결이나 예약번호로 찾을 수 있어요.</p>
   <div id="mineList"><p class="empty">불러오는 중이에요…</p></div>
 </section>
 
@@ -337,16 +336,16 @@ footer .logo{font-size:36px;display:block}
 </style>
 <section class="card" id="ask" hidden>
   <h2>문의하기</h2>
-  <p class="muted" style="margin-top:-8px">예약 전 궁금한 점이나 디자인 상담을 남겨주세요. 답변이 오면 이 화면에서 확인할 수 있어요.</p>
+  <p class="muted" style="margin-top:-8px">궁금한 점이나 디자인 상담, 편하게 남겨주세요.</p>
   <div id="accAsk"></div>
   <div class="ask-form">
     <label class="f" for="qNm">이름</label><input class="t" id="qNm" maxlength="20" autocomplete="name">
-    <label class="f" for="qCt">연락처 <span>(선택 · 문자로도 답변받고 싶으면)</span></label><input class="t" id="qCt" maxlength="40" inputmode="tel" placeholder="010-0000-0000">
+    <label class="f" for="qCt">연락처 <span>(선택)</span></label><input class="t" id="qCt" maxlength="40" inputmode="tel" placeholder="010-0000-0000">
     <div id="qBidWrap" hidden><label class="f" for="qBid">어떤 예약에 대한 문의인가요?</label><select class="t" id="qBid"></select></div>
     <span class="f">공개 여부</span>
     <div class="seg" role="radiogroup" aria-label="공개 여부"><label><input type="radio" name="qPub" value="priv" checked><span>비공개</span></label><label><input type="radio" name="qPub" value="pub"><span>공개</span></label></div>
-    <p class="muted" style="margin:6px 0 0">공개로 하면 다른 분들도 볼 수 있어요. 이름은 일부만 보여요.</p>
-    <label class="f" for="qTx">문의 내용</label><textarea id="qTx" maxlength="1000" placeholder="예: 다음 주 토요일 오후에 아트 가능할까요? 참고 사진 느낌으로 하고 싶어요."></textarea>
+    <p class="muted" style="margin:6px 0 0">공개하면 다른 분들도 볼 수 있어요.</p>
+    <label class="f" for="qTx">문의 내용</label><textarea id="qTx" maxlength="1000" placeholder="예: 다음 주 토요일 오후에 아트 가능할까요?"></textarea>
     <button class="btn main" id="qSend" style="width:100%;margin-top:14px">문의 보내기</button>
   </div>
   <div class="notify-row" id="qNotifyRow"><span>답변이 오면 알림 받기</span><button class="btn sm" id="qNotify">알림 켜기</button></div>
@@ -359,12 +358,12 @@ footer .logo{font-size:36px;display:block}
 <section class="card info" id="info">
   <h2>안내</h2>
   <dl>
-    <dt>운영</dt><dd>지인 전용, 100% 사전 예약제예요.</dd>
+    <dt>운영</dt><dd>지인 전용 · 사전 예약제</dd>
     <dt>지역</dt><dd>논산(집 방문 또는 장소 대여), 대전 출장</dd>
-    <dt>제거</dt><dd>자샵 제거는 젤 시술과 함께 받으면 무료, 타샵 제거는 15,000원이에요.</dd>
-    <dt>취소</dt><dd>내 예약에서 언제든 취소할 수 있어요. 예약번호를 아는 본인만 취소할 수 있으니 번호를 꼭 저장해 두세요.</dd>
-    <dt>디자인</dt><dd>원하는 디자인과 요청사항(길이, 제거 여부, 알레르기 등), 참고 사진은 예약할 때 함께 보내주세요.</dd>
-    <dt>큐빅</dt><dd>큐빅 · 파츠는 종류와 개수에 따라 금액이 달라질 수 있어요.</dd>
+    <dt>제거</dt><dd>자샵 제거는 젤 시술과 함께면 무료, 타샵 제거 15,000원</dd>
+    <dt>취소</dt><dd>내 예약에서 언제든 취소돼요.</dd>
+    <dt>디자인</dt><dd>원하는 디자인과 참고 사진은 예약할 때 같이 보내주세요.</dd>
+    <dt>큐빅</dt><dd>큐빅·파츠는 종류·개수에 따라 달라요.</dd>
   </dl>
 </section>
 <footer><span class="logo">Thank you</span>See you again<br><button class="adm-link" id="admLink">예약 관리</button></footer>
@@ -418,6 +417,6 @@ h2{font-size:22px}
 .sv[aria-pressed=true] .box{background:var(--pk);border-color:var(--pk)}
 .pick[aria-pressed=true] .dot{border-color:var(--pk)}
 </style>
-<script type="module" src="app.js?v=26"></script>
+<script type="module" src="app.js?v=27"></script>
 </body>
 </html>

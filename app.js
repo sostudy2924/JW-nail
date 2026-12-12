@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=36';
+import * as CFG from './config.js?v=37';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -59,16 +59,14 @@ const addMy = id => { try { const l = myIds(); if (!l.includes(id)) localStorage
 
 /* ---------- menu (가격표) ---------- */
 const ART = '디자인 아트는 추가 비용이 있어요.';
-const li = (n, v, sub = '', em = '') => `<li><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}${em ? `<em>${em}</em>` : ''}</span><span class="ld"></span><span class="v">${v}</span></li>`;
+const li = (n, v, sub = '', em = '') => `<li><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}${em ? `<em>${em}</em>` : ''}</span><span class="ld"></span><span class="v">${String(v).replace(/(\d)(~?)$/, '$1원$2')}</span></li>`;
 const num = n => Number(n).toLocaleString('ko-KR');
 const svcBlock = cat => `<ul>${SVC.filter(s => s[1] === cat).map(s => li(s[2], num(s[4]), s[3])).join('')}</ul><p class="foot">${ART}</p>`;
 const MENU = {
   nail: () => `<h3>손관리<span>HAND</span></h3>${svcBlock('손관리')}`,
   pedi: () => `<h3>발관리<span>FOOT</span></h3>${svcBlock('발관리')}`,
   extra: () => `<h3>제거<span>REMOVAL</span></h3><ul>${li('자샵제거 (제거만)', '10,000')}${li('자샵제거 (손젤과 함께)', '무료')}${li('타샵제거', '15,000')}</ul><p class="foot">연장·파츠가 많으면 추가 요금이 있어요.</p>
-    <h3>추가 메뉴<span>OPTION</span></h3><ul>${li('큐빅 · 파츠', '3,000~', '종류·개수별')}${li('랩핑 1ea', '5,000', '찢어진 손톱을 보수하는 시술')}${li('연장 1ea', '10,000', '짧은 손톱을 길어지게 하는 시술')}</ul>`,
-  visit: () => `<h3>출장비<span>VISIT FEE</span></h3><ul>${LOC.map(l => li(l[0] === 'etc' ? '그 밖의 지역' : l[1], l[3] == null ? '별도 문의' : num(l[3]))).join('')}</ul>`,
-  all: () => `<a href="menu.jpg" target="_blank" rel="noopener"><img class="menu-pic" src="menu.jpg" alt="Jw nail 전체 가격표"></a>`
+    <h3>추가 메뉴<span>OPTION</span></h3><ul>${li('큐빅 · 파츠', '3,000~', '종류·개수별')}${li('랩핑 1ea', '5,000', '찢어진 손톱 보수')}${li('연장 1ea', '10,000', '길이 연장')}</ul>`,
 };
 function drawMenu(k) {
   for (const x of $('menuTabs').children) x.setAttribute('aria-selected', x.dataset.mt === k);
@@ -76,15 +74,16 @@ function drawMenu(k) {
 }
 $('menuTabs').onclick = e => { const b = e.target.closest('[data-mt]'); if (b) drawMenu(b.dataset.mt); };
 drawMenu('nail');
+$('infoVisit').innerHTML = LOC.map(l => `${l[0] === 'etc' ? '그 밖의 지역' : l[1]} ${l[3] == null ? '문의' : won(l[3])}`).join('<br>');
 
 /* ---------- pickers ---------- */
 function drawSvc() {
   for (const x of $('svcTabs').children) x.setAttribute('aria-selected', x.dataset.st === S.svTab);
-  $('svc').innerHTML = `<p class="svnote">${ART} 제거는 4번에서 골라주세요.</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span class="sv-b"><span class="sv-r"><span class="nm">[${CATS[s[1]]}] ${s[2]}</span><span class="pr">${won(s[4])}</span></span><span class="ds">${s[6]}${s[3] ? ' · ' + s[3] : ''}</span></span></button>`).join('');
+  $('svc').innerHTML = `<p class="svnote">${ART} 제거는 4번에서 골라주세요.</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span class="sv-b"><span class="sv-r"><span class="nm">${s[2]}</span><span class="pr">${won(s[4])}</span></span><span class="sv-r"><span class="ds">${s[3]}</span><span class="tm2">${s[6]}</span></span></span></button>`).join('');
 }
 $('svcTabs').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { S.svTab = b.dataset.st; drawSvc(); } };
 drawSvc();
-$('loc').innerHTML = LOC.map(l => `<button class="pick" data-loc="${l[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${l[1]}<span class="en">${l[2]}</span></span><span class="p">${l[3] == null ? '별도 문의' : '+' + won(l[3])}</span></button>`).join('');
+$('loc').innerHTML = LOC.map(l => `<button class="pick" data-loc="${l[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${l[1]}${l[0] === 'etc' ? `<span class="en">${l[2]}</span>` : ''}</span><span class="p">${l[3] == null ? '별도 문의' : '+' + won(l[3])}</span></button>`).join('');
 $('opts').innerHTML = OPT.map(o => o[4] === 'cnt'
   ? `<div class="cnt"><span class="lb">${o[1]}<span class="en">${o[2]} ${o[5] || won(o[3])}</span></span><span class="ctl"><button data-dec="${o[0]}" aria-label="${o[1]} 하나 빼기">−</button><output id="q-${o[0]}">0</output><button data-inc="${o[0]}" aria-label="${o[1]} 하나 더하기">+</button></span></div>`
   : `<button class="pick sq" data-tog="${o[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${o[1]}<span class="en">${o[2]}</span></span><span class="p" id="p-${o[0]}">${o[5] === '무료' ? '무료' : '+' + (o[5] || won(o[3]))}</span></button>`).join('');
@@ -113,7 +112,8 @@ const mins = (st = S) => Object.values(st.sv).filter(Boolean).reduce((m, id) => 
 const needSlots = () => Math.max(1, Math.ceil(mins() / 60));
 const slotsFor = (d, t, n = needSlots()) => { const i = TIMES.indexOf(t); if (i < 0 || i + n > TIMES.length) return null; return TIMES.slice(i, i + n).map(x => slotId(d, x)); };
 const canStart = (d, t) => { const l = slotsFor(d, t); return !!l && l.every(id => !slots.has(id)); };
-let timeReset = false;
+let timeReset = false, dateEdit = false, timeEdit = false;
+const fold = (id, on, html) => { $(id).classList.toggle('done', on); $(id).querySelector('.sumline').innerHTML = on ? html : ''; };
 const durTxt = m => m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`;
 function drawCal() {
   const { y, m } = view; const first = new Date(y, m, 1); const n = new Date(y, m + 1, 0).getDate();
@@ -129,13 +129,16 @@ function drawCal() {
     h += `<button data-date="${k}" aria-pressed="${S.date === k}" ${dis ? 'disabled' : ''} class="${dw === 0 ? 'sun' : ''}" aria-label="${m + 1}월 ${d}일${mk ? ' ' + mk : ''}">${d}${mk ? `<span class="mk">${mk}</span>` : ''}</button>`;
   }
   $('cal').innerHTML = h;
-  $('calNote').textContent = S.date ? `선택: ${fmtD(S.date)}` : '';
+  $('calNote').textContent = '';
+  fold('stDate', !!S.date && !dateEdit, S.date ? `<span>${fmtD(S.date)}</span><button data-edit="date">변경</button>` : '');
 }
 function drawTimes() {
+  fold('stTime', false, '');
   if (!S.date) { $('times').innerHTML = '<p class="muted" style="grid-column:1/-1;margin:0">날짜를 먼저 골라주세요.</p>'; return; }
   if (S.time && !canStart(S.date, S.time)) { S.time = null; timeReset = true; }
   $('times').innerHTML = TIMES.map(t => `<button data-time="${t}" aria-pressed="${S.time === t}" ${canStart(S.date, t) ? '' : `disabled aria-label="${t} 예약 불가"`}>${t}</button>`).join('') +
     (timeReset ? `<p class="err" style="grid-column:1/-1;margin:4px 0 0">시술이 길어져서 그 시간은 안 돼요. 다시 골라주세요.</p>` : '') + `<p class="muted" style="grid-column:1/-1;margin:6px 0 0">${mins() ? `약 ${durTxt(mins())} · ` : ''}상태에 따라 더 걸릴 수 있어요.</p>`;
+  fold('stTime', !!S.time && !timeEdit, S.time ? `<span>${S.time}${mins() ? ` · 약 ${durTxt(mins())}` : ''}</span><button data-edit="time">변경</button>` : '');
 }
 $('prev').onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; } drawCal(); };
 $('next').onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } drawCal(); };
@@ -671,8 +674,9 @@ document.addEventListener('click', e => {
   else if (d.tog) { S.q[d.tog] = S.q[d.tog] ? 0 : 1; if (S.q[d.tog]) { if (d.tog === 'self') S.q.selfg = 0; if (d.tog === 'selfg') S.q.self = 0; } }
   else if (d.inc) S.q[d.inc] = Math.min(d.inc === 'cubic' ? 99 : 10, (S.q[d.inc] || 0) + 1);
   else if (d.dec) S.q[d.dec] = Math.max(0, (S.q[d.dec] || 0) - 1);
-  else if (d.date) { S.date = d.date; S.time = null; drawCal(); drawTimes(); }
-  else if (d.time) { S.time = d.time; timeReset = false; drawTimes(); }
+  else if (d.date) { S.date = d.date; S.time = null; dateEdit = timeEdit = false; drawCal(); drawTimes(); }
+  else if (d.edit) { if (d.edit === 'date') dateEdit = true; else timeEdit = true; drawCal(); drawTimes(); return; }
+  else if (d.time) { S.time = d.time; timeReset = false; timeEdit = false; drawTimes(); }
   else if (d.rmph) { S.photos.splice(+d.rmph, 1); drawPhotos(); }
   else if (d.cancel) { cancel(d.cancel, mine.get(d.cancel), false); return; }
   else return;
@@ -751,6 +755,7 @@ function onScroll() {
   for (const id of PAGES) $(id).hidden = id !== p;
   tabs.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + p));
   $('bar').hidden = p !== 'book';
+  document.body.dataset.page = p;
   document.body.classList.toggle('has-bar', p === 'book');
   if (p !== 'admin') admOpen = false;
   if (page && page !== p) $('tabs').scrollIntoView({ block: 'start' });

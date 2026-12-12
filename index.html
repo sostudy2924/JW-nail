@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Jw nail 지인 전용 네일 예약">
 <title>Jw nail 예약</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Allura&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:light-dark(#f5f3f3,#121011);--card:light-dark(#fff,#1c191a);--ink:light-dark(#111,#efeaeb);--sub:light-dark(#3f3739,#c2b9bc);--line:light-dark(#e2dbdd,#3a3437);--pk:light-dark(#a24d63,#e595a9);--pk-ink:light-dark(#fff,#2a1219);--pk-bg:light-dark(#fbf2f4,#2b1e22);--sel:light-dark(#221d1e,#efeaeb);--sel-ink:light-dark(#fff,#1c191a);--err:light-dark(#b42318,#ff8a80);--pk-line:light-dark(#e8cdd4,#4a2f37)}
 :root[data-theme]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Serif KR","Apple SD Gothic Neo","Malgun Gothic",serif;overflow-x:clip;word-break:keep-all}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html{scroll-padding-top:60px}
 .wrap{max-width:640px;margin:0 auto}
@@ -113,11 +114,11 @@ span.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 6px}
 .pl h3 span{font:500 11px/1 "Noto Serif KR",serif;letter-spacing:.25em;color:var(--pk);margin-left:8px}
 .pl ul{list-style:none;margin:0;padding:0}
 .pl li{display:flex;align-items:baseline;gap:8px;padding:12px 0}
-.pl .n{font:400 17px/1.4 "Noto Serif KR",serif}
-.pl .n small{display:block;font:14px/1.6 "Noto Serif KR",serif;color:var(--sub);margin-top:2px}
-.pl .n em{display:block;font:13px/1.6 "Noto Serif KR",serif;color:var(--pk);font-style:normal;margin-top:2px}
+.pl .n{font:600 16.5px/1.4 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.pl .n small{display:block;font:400 13.5px/1.5 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--sub);margin-top:2px}
+.pl .n em{display:block;font:13px/1.5 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--pk);font-style:normal;margin-top:2px}
 .pl .ld{flex:1;border-bottom:1px dotted var(--line);transform:translateY(-5px);min-width:16px}
-.pl .v{font:700 17px/1.4 "Noto Serif KR",serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl .v{font:700 16.5px/1.4 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pl .foot{margin:10px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--sub)}
 .pl .foot b{color:var(--ink);font-weight:600}
 .svnote{margin:0 0 4px;font-size:14px;color:var(--sub)}
@@ -134,9 +135,10 @@ span.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 6px}
 <section class="card" id="menu">
   <h2>메뉴</h2>
   <div class="utabs" id="menuTabs" role="tablist" aria-label="가격표 종류">
-    <button role="tab" data-mt="nail" aria-selected="true">손관리</button><button role="tab" data-mt="pedi" aria-selected="false">발관리</button><button role="tab" data-mt="extra" aria-selected="false">제거·추가</button><button role="tab" data-mt="visit" aria-selected="false">출장비</button><button role="tab" data-mt="all" aria-selected="false">원본</button>
+    <button role="tab" data-mt="nail" aria-selected="true">손관리</button><button role="tab" data-mt="pedi" aria-selected="false">발관리</button><button role="tab" data-mt="extra" aria-selected="false">제거·추가</button>
   </div>
   <div id="menuBody" class="pl"></div>
+  <a class="raw" href="menu.jpg" target="_blank" rel="noopener">원본 가격표 보기</a>
   <a class="btn main go-book" href="#book">예약하러 가기</a>
 </section>
 
@@ -199,13 +201,13 @@ textarea{min-height:96px;resize:vertical}
 <section class="card" id="book">
   <h2>예약하기</h2>
   <div id="gate" class="gate" hidden></div>
-  <div class="step">
-    <h3><span class="no">1</span>날짜</h3>
+  <div class="step" id="stDate">
+    <h3><span class="no">1</span>날짜</h3><div class="sumline" id="dateSum"></div>
     <div class="cal-h"><button id="prev" aria-label="이전 달">‹</button><strong id="calT"></strong><button id="next" aria-label="다음 달">›</button></div>
     <div class="cal" id="cal"></div>
     <div class="legend"><span id="calNote"></span></div>
   </div>
-  <div class="step"><h3><span class="no">2</span>시간</h3><div class="times" id="times"></div></div>
+  <div class="step" id="stTime"><h3><span class="no">2</span>시간</h3><div class="sumline" id="timeSum"></div><div class="times" id="times"></div></div>
   <div class="step"><h3><span class="no">3</span>시술 메뉴</h3><div class="utabs" id="svcTabs" role="tablist" aria-label="시술 종류"><button role="tab" data-st="손관리" aria-selected="true">손관리</button><button role="tab" data-st="발관리" aria-selected="false">발관리</button></div><div id="svc"></div></div>
   <div class="step"><h3><span class="no">4</span>제거 · 추가 메뉴</h3><div id="opts"></div></div>
   <div class="step"><h3><span class="no">5</span>방문 장소</h3><div id="loc"></div><div id="locEtcWrap" hidden><label class="f" for="locEtc">방문 장소</label><input class="t" id="locEtc" maxlength="60" placeholder="예: 계룡시 ○○아파트"><p class="muted" style="margin:6px 0 0">출장비는 따로 연락드릴게요.</p></div></div>
@@ -357,7 +359,8 @@ footer .logo{font-size:36px;display:block}
   <dl>
     <dt>운영</dt><dd>지인 전용 · 사전 예약</dd>
     <dt>지역</dt><dd>논산 · 대전 출장</dd>
-    <dt>제거</dt><dd>자샵 10,000원 (손젤과 함께면 무료) · 타샵 15,000원</dd>
+    <dt>출장비</dt><dd id="infoVisit"></dd>
+    <dt>제거</dt><dd>자샵 10,000원 (손젤과 함께면 무료)<br>타샵 15,000원</dd>
     <dt>예약금</dt><dd>10,000원 · 시술 금액에서 차감<br>전날·당일 변경·취소 시 환불 불가</dd>
     <dt>취소</dt><dd>내 예약에서 취소</dd>
   </dl>
@@ -393,9 +396,8 @@ footer .logo{font-size:36px;display:block}
 
 </div>
 <style>
-/* 글씨체: 로고만 필기체, 나머지는 전부 고운바탕 한 가지. 굵기는 빼고 크기·색으로만 구분 */
-button,input,textarea,select{font-family:"Noto Serif KR",serif}
-body *:not(.logo){font-weight:500!important}
+/* 글씨체: 로고는 필기체, 큰 제목은 명조, 나머지는 고딕. 굵기로 위계를 줘요 */
+button,input,textarea,select{font-family:inherit}
 h2{font-size:22px}
 .step h3{font-size:18px}
 .step h3 .no{display:inline;width:auto;height:auto;background:none;color:var(--pk);font-size:17px;margin-right:8px;border-radius:0}
@@ -415,7 +417,6 @@ h2{font-size:22px}
 
 /* 너무 연하지 않게: 제목·금액·선택된 항목만 살짝 굵게, 본문은 한 단계 진하게 */
 body{-webkit-font-smoothing:auto}
-h2:not(.z),.step h3:not(.z),.pl h3:not(.z),.tl-h:not(.z),.off-h:not(.z),.tabs a.on:not(.z),.utabs button[aria-selected=true]:not(.z),.sv .nm:not(.z),.sv .pr:not(.z),.pick .p:not(.z),.pl .v:not(.z),.bar .sum strong:not(.z),.dlg .tot:not(.z),.btn.main:not(.z),.bk-h strong:not(.z),.stat b:not(.z),.acc b:not(.z),.tnote b:not(.z),.err:not(.z){font-weight:700!important}
 .sv .ds,.pick .en,.pl .n small,.cnt .lb .en,.row .en{color:var(--sub);font-size:13px;line-height:1.5;letter-spacing:-.01em}
 .pl .n small{margin-top:3px}.sv .ds{margin-top:2px}
 .meta{color:var(--sub)!important}
@@ -460,7 +461,35 @@ h2:not(.z),.step h3:not(.z),.pl h3:not(.z),.tl-h:not(.z),.off-h:not(.z),.tabs a.
 .dd-ul{margin:0;padding-left:1.1em}.dd-ul li+li{margin-top:2px}
 .info dl{row-gap:18px;line-height:1.65}
 .svnote{line-height:1.6;margin-bottom:6px}
+
+/* ---- 가독성 2차: 굵기 위계 ---- */
+h2,.step h3,.pl h3{font-weight:700}
+.step h3{font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:17px;font-weight:700}
+.step h3 .no{color:var(--sub);font-weight:600}
+.sv .nm,.pick .lb,.cnt .lb{font-weight:600;color:var(--ink)}
+.sv .pr,.pick .p,.bar .sum strong,.btn.main,.bk-h strong,.stat b{font-weight:700}
+.pick .en,.cnt .lb .en,.sv .ds,.sv .tm2{font-weight:400}
+.sv[aria-pressed=true] .nm,.pick[aria-pressed=true] .lb{color:var(--ink)}
+.tabs a,.utabs button{font-weight:500;color:var(--sub)}
+.tabs a.on,.utabs button[aria-selected=true]{color:var(--ink);font-weight:700}
+.sv .tm2{flex:none;color:var(--sub);font-size:13px}
+.sv .sv-r+.sv-r{margin-top:3px}
+.sv .sv-r .ds{margin:0}
+.svnote{font-size:13.5px;color:var(--sub)}
+/* 끝난 단계는 한 줄로 접기 */
+.sumline{display:none}
+.step.done{display:flex;align-items:center;gap:12px;padding-block:16px}
+.step.done h3{margin:0}
+.step.done>:not(h3):not(.sumline){display:none!important}
+.step.done .sumline{display:flex;align-items:center;gap:12px;margin-left:auto;font-weight:600}
+.sumline button{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13.5px;font-weight:500;color:var(--sub)}
+/* 메뉴 */
+.raw{display:block;margin:18px 0 4px;font-size:14px;color:var(--sub);text-align:center}
+/* 메뉴 아닌 탭에서는 로고 영역 작게 */
+body:not([data-page=menu]) .hero[data-hero=minimal]{padding:14px 16px 12px}
+body:not([data-page=menu]) .hero[data-hero=minimal] .logo{font-size:42px}
+body:not([data-page=menu]) .hero[data-hero=minimal] .sub,body:not([data-page=menu]) .hero[data-hero=minimal] .meta{display:none}
 </style>
-<script type="module" src="app.js?v=36"></script>
+<script type="module" src="app.js?v=37"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@ service cloud.firestore {
 
     // ▼ 관리자 이메일 (config.js 의 ADMIN_EMAIL 과 똑같이)
     function isAdmin() {
-      return request.auth != null && request.auth.token.email == 'cjw2195@naver.com';
+      return request.auth != null && request.auth.token.email == 'choijiwoo4225@gmail.com';
     }
     function bookingAfter(id) {
       return getAfter(/databases/$(database)/documents/bookings/$(id));

@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=45';
+import * as CFG from './config.js?v=46';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -34,6 +34,7 @@ const OPT = [
   ['self', '자샵 제거 (제거만)', '30분', 10000, 'tog'],
   ['selfg', '자샵 제거 (손젤과 함께)', '30분', 0, 'tog', '무료'],
   ['other', '타샵 제거', '30분 · 연장·파츠 많으면 추가', 15000, 'tog'],
+  ['art', '디자인 아트', '사진 보고 금액을 알려드려요', null, 'tog', '금액 문의'],
   ['cubic', '큐빅 · 파츠', '종류·개수별', 3000, 'tog', '3,000원~'],
   ['wrap', '랩핑', '찢어진 손톱 보수 · 1개', 5000, 'cnt'],
   ['ext', '연장', '길이 연장 · 1개', 10000, 'cnt']
@@ -58,16 +59,15 @@ const myIds = () => { try { return JSON.parse(localStorage.getItem(MY) || '[]');
 const addMy = id => { try { const l = myIds(); if (!l.includes(id)) localStorage.setItem(MY, JSON.stringify([...l, id].slice(-30))); } catch { } };
 
 /* ---------- menu (가격표) ---------- */
-const ART = '디자인 아트는 추가 비용이 있어요.';
 const li = (n, v, sub = '', em = '') => `<li><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}${em ? `<em>${em}</em>` : ''}</span><span class="ld"></span><span class="v">${String(v).replace(/(\d)(~?)$/, '$1원$2')}</span></li>`;
 const num = n => Number(n).toLocaleString('ko-KR');
 const mc = (n, p, d = '', t = '') => `<div class="mc"><b class="mc-n">${n}</b>${d ? `<span class="mc-d">${d}</span>` : ''}<span class="mc-f"><span class="mc-p">${p}</span><span class="mc-t">${t}</span></span></div>`;
-const svcBlock = cat => `<div class="mcs">${SVC.filter(s => s[1] === cat).map(s => mc(s[2], won(s[4]), s[3], s[6].replace(' 정도', ''))).join('')}</div><p class="foot">${ART}</p>`;
+const svcBlock = cat => `<div class="mcs">${SVC.filter(s => s[1] === cat).map(s => mc(s[2], won(s[4]), '', s[6].replace(' 정도', ''))).join('')}</div>`;
 const MENU = {
   nail: () => svcBlock('손관리'),
   pedi: () => svcBlock('발관리'),
-  extra: () => `<h3>제거<span>REMOVAL</span></h3><div class="mcs">${mc('자샵 제거', '10,000원', '제거만', '30분')}${mc('자샵 제거', '무료', '손젤과 함께', '30분')}${mc('타샵 제거', '15,000원', '연장·파츠 많으면 추가', '30분')}</div>
-    <h3>추가 메뉴<span>OPTION</span></h3><div class="mcs">${mc('큐빅 · 파츠', '3,000원~', '종류·개수별')}${mc('랩핑', '5,000원', '찢어진 손톱 보수', '1개')}${mc('연장', '10,000원', '길이 연장', '1개')}</div>`,
+  extra: () => `<h3>제거<span>REMOVAL</span></h3><div class="mcs">${mc('자샵 제거', '10,000원', '', '30분')}${mc('자샵 제거 (손젤과 함께)', '무료', '', '30분')}${mc('타샵 제거', '15,000원', '', '30분')}</div>
+    <h3>추가 메뉴<span>OPTION</span></h3><div class="mcs">${mc('디자인 아트', '금액 문의', '', '')}${mc('큐빅 · 파츠', '3,000원~', '', '')}${mc('랩핑', '5,000원', '', '1개')}${mc('연장', '10,000원', '', '1개')}</div>`,
 };
 function drawMenu(k) {
   for (const x of $('menuTabs').children) x.setAttribute('aria-selected', x.dataset.mt === k);
@@ -80,14 +80,14 @@ $('infoVisit').innerHTML = LOC.map(l => `${l[0] === 'etc' ? '그 밖의 지역' 
 /* ---------- pickers ---------- */
 function drawSvc() {
   for (const x of $('svcTabs').children) x.setAttribute('aria-selected', x.dataset.st === S.svTab);
-  $('svc').innerHTML = `<p class="svnote">${ART}</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span class="sv-b"><span class="sv-r"><span class="nm">${s[2]}</span><span class="pr">${won(s[4])}</span></span><span class="sv-r"><span class="ds">${s[3]}</span><span class="tm2">${s[6]}</span></span></span></button>`).join('');
+  $('svc').innerHTML = SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span class="sv-b"><span class="sv-r"><span class="nm">${s[2]}</span><span class="pr">${won(s[4])}</span></span><span class="sv-r"><span class="ds">${s[3]}</span><span class="tm2">${s[6]}</span></span></span></button>`).join('');
 }
 $('svcTabs').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { S.svTab = b.dataset.st; drawSvc(); } };
 drawSvc();
 $('loc').innerHTML = LOC.map(l => `<button class="pick" data-loc="${l[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${l[1]}${l[0] === 'etc' ? `<span class="en">${l[2]}</span>` : ''}</span><span class="p">${l[3] == null ? '별도 문의' : '+' + won(l[3])}</span></button>`).join('');
 $('opts').innerHTML = OPT.map(o => o[4] === 'cnt'
   ? `<div class="cnt"><span class="lb">${o[1]}<span class="en">${o[2]} ${o[5] || won(o[3])}</span></span><span class="ctl"><button data-dec="${o[0]}" aria-label="${o[1]} 하나 빼기">−</button><output id="q-${o[0]}">0</output><button data-inc="${o[0]}" aria-label="${o[1]} 하나 더하기">+</button></span></div>`
-  : `<button class="pick sq" data-tog="${o[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${o[1]}<span class="en">${o[2]}</span></span><span class="p" id="p-${o[0]}">${o[5] === '무료' ? '무료' : '+' + (o[5] || won(o[3]))}</span></button>`).join('');
+  : `<button class="pick sq" data-tog="${o[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${o[1]}<span class="en">${o[2]}</span></span><span class="p" id="p-${o[0]}">${o[5] && !/\d/.test(o[5]) ? o[5] : '+' + (o[5] || won(o[3]))}</span></button>`).join('');
 
 function calc(st = S) {
   const items = []; let sum = 0;
@@ -333,6 +333,8 @@ const detail = it => {
 };
 const isPast = it => it.date < tKey;
 const chip = it => it.status === 'cancelled' ? `<span class="chip">${it.by === 'admin' ? '가게에서 취소' : '취소됨'}${it.refundedAt ? ' · 환불 완료' : ''}</span>` : isPast(it) ? '<span class="chip">지난 예약</span>' : it.status === 'pending' ? '<span class="chip wait">입금 대기</span>' : '<span class="chip ok">예약 확정</span>';
+const extraBox = (it, can) => it.extra == null ? ((it.q || {}).art && it.status !== 'cancelled' ? `<div class="xq"><b>디자인 아트 금액</b><span>사진을 보고 가게에서 금액을 알려드릴게요.</span></div>` : '')
+  : `<div class="xq ${it.extraOk ? 'ok' : ''}"><b>추가 금액 +${won(it.extra)}</b>${it.extraNote ? `<span>${esc(it.extraNote)}</span>` : ''}<span>예상 총액 ${won((it.total || 0) + it.extra)}</span>${it.extraOk ? '<span class="xq-s">확인 완료</span>' : can ? `<span class="acts"><button class="btn sm main" data-xok="${esc(it.bid)}">이 금액으로 할게요</button><button class="btn sm" data-xask="${esc(it.bid)}">문의하기</button></span>` : ''}</div>`;
 const watched = new Set();
 function drawMineBadge() {
   let on = false; try { on = localStorage.getItem('jw-mine-new') === '1'; } catch { }
@@ -348,6 +350,7 @@ function watchMine(id) {
       notify('입금이 확인됐어요', `${fmtD(d.date)} ${d.time} 예약이 확정됐어요.`, 'mine');
       try { localStorage.setItem('jw-mine-new', '1'); } catch { }
     }
+    if (prev && prev.extra == null && d.extra != null) { notify('추가 금액을 알려드렸어요', `${fmtD(d.date)} 예약 · +${won(d.extra)}`, 'mine'); try { localStorage.setItem('jw-mine-new', '1'); } catch { } }
     mine.set(id, d); drawMine(); drawMineBadge();
   }, () => { });
 }
@@ -369,7 +372,7 @@ function drawMine() {
   const items = [...mine].map(([bid, it]) => ({ bid, ...it })).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   if (!items.length) { el.innerHTML = '<p class="empty">이 기기에서 한 예약이 없어요.</p>'; return; }
   const up = items.filter(i => i.status !== 'cancelled' && !isPast(i)), rest = items.filter(i => !up.includes(i)).reverse();
-  const card = (it, can) => `<div class="bk"><div class="bk-h"><strong>${fmtD(it.date)} ${esc(it.time)}</strong>${chip(it)}</div><p>${detail(it)}</p><p class="muted">${won(it.total)}${it.status === 'booked' ? ` · 예약번호 <b>${esc(it.bid)}</b>` : it.status === 'pending' ? ' · 예약번호는 입금 확인 후에 나와요' : ''}</p>${can && it.status === 'pending' && dep() ? payBox(it) : ''}${can ? `<div class="acts"><button class="btn sm danger" data-cancel="${esc(it.bid)}">예약 취소</button></div>` : ''}</div>`;
+  const card = (it, can) => `<div class="bk"><div class="bk-h"><strong>${fmtD(it.date)} ${esc(it.time)}</strong>${chip(it)}</div><p>${detail(it)}</p><p class="muted">${won(it.total)}${it.status === 'booked' ? ` · 예약번호 <b>${esc(it.bid)}</b>` : it.status === 'pending' ? ' · 예약번호는 입금 확인 후에 나와요' : ''}</p>${extraBox(it, can)}${can && it.status === 'pending' && dep() ? payBox(it) : ''}${can ? `<div class="acts"><button class="btn sm danger" data-cancel="${esc(it.bid)}">예약 취소</button></div>` : ''}</div>`;
   el.innerHTML = (up.length ? up.map(i => card(i, true)).join('') : '<p class="empty">다가오는 예약이 없어요.</p>') + (rest.length ? `<p class="day">지난 · 취소된 예약</p>${rest.map(i => card(i, false)).join('')}` : '');
 }
 $('findBtn').onclick = async () => {
@@ -474,12 +477,14 @@ function admCard(i, showDate) {
     <p><a class="tel" href="tel:${esc(i.phoneKey)}">${esc(fmtPh(i.phoneKey) || i.phone)}</a> <button class="lnk" data-copy="${esc(i.phoneKey)}">번호 복사</button>${isBl ? ' · <span class="tag">블랙리스트</span>' : ''}</p>
     <p>${detail(i)}</p><p class="muted">약 ${durTxt(mm(i))} · <b style="color:var(--ink)">${won(i.total)}</b>${i.deposit ? ` (예약금 ${won(i.deposit)})` : ''}</p>
     ${i.design ? `<p class="memo">${esc(i.design)}</p>` : ''}
+    ${i.extra != null ? `<div class="xq ${i.extraOk ? 'ok' : ''}"><b>추가 금액 +${won(i.extra)} · ${i.extraOk ? '손님 확인 완료' : '손님 확인 전'}</b>${i.extraNote ? `<span>${esc(i.extraNote)}</span>` : ''}</div>` : (i.q || {}).art && active(i) ? '<div class="xq"><b>디자인 아트 금액 문의</b><span>사진을 보고 추가 금액을 알려주세요.</span></div>' : ''}
     ${(m => m ? `<div class="amemo"><b>관리자 메모</b>${m.disc || m.paid ? `<span>${m.disc ? `할인 ${won(m.disc)}` : ''}${m.disc && m.paid ? ' · ' : ''}${m.paid ? `받은 금액 ${won(m.paid)}` : ''}</span>` : ''}${m.note ? `<span class="amemo-n">${esc(m.note)}</span>` : ''}</div>` : '')(memos.get(i.bid))}
     ${(rf => rf ? `<div class="refund"><b>${i.refundedAt ? '환불 완료' : '환불 필요 · ' + won(i.deposit)}</b><span>${esc(rf.bank)} ${esc(rf.account)} (${esc(rf.holder)})</span>${i.refundedAt ? '' : `<span class="acts"><button class="btn sm" data-copy="${esc(rf.account)}">계좌번호 복사</button><button class="btn sm main" data-refunded="${esc(i.bid)}">환불 완료</button></span>`}</div>`
       : i.status === 'cancelled' && i.by === 'admin' && i.paidAt && !i.refundedAt ? `<div class="refund"><b>환불 필요 · ${won(i.deposit)}</b><span>가게에서 취소한 예약이라 손님께 환불 계좌를 따로 받아주세요.</span><span class="acts"><button class="btn sm main" data-refunded="${esc(i.bid)}">환불 완료</button></span></div>` : '')(refunds.get(i.bid))}
     <div class="acts">${i.status === 'pending' && !isPast(i) ? `<button class="btn sm main" data-paid="${esc(i.bid)}">${i.deposit ? `입금 확인 (${won(i.deposit)})` : '예약 확정'}</button>` : ''}
     ${i.photoCount ? `<button class="btn sm" data-photos="${esc(i.bid)}">사진 ${Number(i.photoCount)}장</button>` : ''}
     ${active(i) && !isPast(i) ? `<button class="btn sm danger" data-acancel="${esc(i.bid)}">예약 취소</button>` : ''}
+    ${active(i) ? `<button class="btn sm${(i.q || {}).art && i.extra == null ? ' main' : ''}" data-xset="${esc(i.bid)}">${i.extra != null ? '추가 금액 수정' : '추가 금액 알려주기'}</button>` : ''}
     <button class="btn sm" data-memo="${esc(i.bid)}">${memos.has(i.bid) ? '메모 수정' : '메모'}</button>
     <button class="btn sm" data-bl="${esc(i.phoneKey)}" data-blname="${esc(i.name)}">${isBl ? '블랙리스트 해제' : '블랙리스트'}</button></div></div>`;
 }
@@ -621,6 +626,16 @@ $('admBody').addEventListener('click', async e => {
     else if (b.dataset.af) { admF = b.dataset.af; drawAdmin(); }
     else if (b.dataset.blhist) { admTab = 'all'; admQ = b.dataset.blhist; admF = 'all'; drawAdmin(); }
     else if (b.dataset.refunded) dlg('환불을 보냈나요?', '<p>환불 완료로 표시하고, 보관하던 계좌 정보는 지워요.</p>', [{ t: '아직이요' }, { t: '보냈어요', cls: 'main', fn: async () => { try { await updateDoc(doc(db, 'bookings', b.dataset.refunded), { refundedAt: Date.now() }); await deleteDoc(doc(db, 'refund', b.dataset.refunded)).catch(() => { }); } catch { oops(); } } }]);
+    else if (b.dataset.xset) {
+      const id = b.dataset.xset, it = all.find(x => x.bid === id) || {};
+      dlg(`${it.name || ''}님 추가 금액`, `<p class="muted">시술 금액 ${won(it.total)} · 손님 내 예약에 바로 보여요.</p>
+        <label class="f" for="xAmt">추가 금액</label><input class="t" id="xAmt" inputmode="numeric" placeholder="예: 5000" value="${it.extra ?? ''}">
+        <label class="f" for="xNote">한마디 (선택)</label><input class="t" id="xNote" maxlength="100" placeholder="예: 꽃 아트 2개 기준이에요" value="${esc(it.extraNote || '')}">`,
+        [{ t: '닫기' }, { t: '보내기', cls: 'main', fn: async () => {
+          const amt = toNum($('xAmt').value), note = $('xNote').value.trim().slice(0, 100);
+          try { await updateDoc(doc(db, 'bookings', id), { extra: amt, extraNote: note, extraAt: Date.now(), extraOk: false }); } catch { oops(); }
+        } }]);
+    }
     else if (b.dataset.memo) {
       const id = b.dataset.memo, it = all.find(x => x.bid === id) || {}, m = memos.get(id) || {};
       dlg(`${it.name || ''}님 메모`, `<p class="muted">${it.date ? fmtD(it.date) + ' ' + esc(it.time) + ' · ' : ''}시술 금액 ${won(it.total)}${it.deposit && it.paidAt ? ` (예약금 ${won(it.deposit)} 받음)` : ''}</p>
@@ -741,6 +756,8 @@ document.addEventListener('click', e => {
   else if (d.time) { S.time = d.time; timeReset = false; timeEdit = false; drawTimes(); }
   else if (d.rmph) { S.photos.splice(+d.rmph, 1); drawPhotos(); }
   else if (d.cancel) { cancel(d.cancel, mine.get(d.cancel), false); return; }
+  else if (d.xok) { updateDoc(doc(db, 'bookings', d.xok), { extraOk: true }).catch(() => oops()); return; }
+  else if (d.xask) { location.hash = 'ask'; setTimeout(() => { $('qBid').value = d.xask; $('qTx').focus(); }, 50); return; }
   else return;
   sync();
 });

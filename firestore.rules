@@ -48,7 +48,11 @@ service cloud.firestore {
         resource.data.status in ['pending', 'booked']
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt', 'by'])
         && request.resource.data.status == 'cancelled'
-        && request.resource.data.by == 'me');
+        && request.resource.data.by == 'me')
+        // 가게가 알려준 추가 금액을 손님이 확인
+        || ('extra' in resource.data && resource.data.status in ['pending', 'booked']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['extraOk'])
+          && request.resource.data.extraOk == true);
       allow delete: if isAdmin();
     }
 

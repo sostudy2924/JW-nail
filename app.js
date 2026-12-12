@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=39';
+import * as CFG from './config.js?v=40';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -80,7 +80,7 @@ $('infoVisit').innerHTML = LOC.map(l => `${l[0] === 'etc' ? '그 밖의 지역' 
 /* ---------- pickers ---------- */
 function drawSvc() {
   for (const x of $('svcTabs').children) x.setAttribute('aria-selected', x.dataset.st === S.svTab);
-  $('svc').innerHTML = `<p class="svnote">${ART} 제거는 4번에서 골라주세요.</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span class="sv-b"><span class="sv-r"><span class="nm">${s[2]}</span><span class="pr">${won(s[4])}</span></span><span class="sv-r"><span class="ds">${s[3]}</span><span class="tm2">${s[6]}</span></span></span></button>`).join('');
+  $('svc').innerHTML = `<p class="svnote">${ART} 제거는 다음 단계에서 골라요.</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span class="sv-b"><span class="sv-r"><span class="nm">${s[2]}</span><span class="pr">${won(s[4])}</span></span><span class="sv-r"><span class="ds">${s[3]}</span><span class="tm2">${s[6]}</span></span></span></button>`).join('');
 }
 $('svcTabs').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { S.svTab = b.dataset.st; drawSvc(); } };
 drawSvc();
@@ -114,7 +114,18 @@ const needSlots = () => Math.max(1, Math.ceil(mins() / 60));
 const slotsFor = (d, t, n = needSlots()) => { const i = TIMES.indexOf(t); if (i < 0 || i + n > TIMES.length) return null; return TIMES.slice(i, i + n).map(x => slotId(d, x)); };
 const canStart = (d, t) => { const l = slotsFor(d, t); return !!l && l.every(id => !slots.has(id)); };
 let timeReset = false, dateEdit = false, timeEdit = false;
-const fold = (id, on, html) => { $(id).classList.toggle('done', on); $(id).querySelector('.sumline').innerHTML = on ? html : ''; };
+const fold = id => { $(id).classList.remove('done'); };
+let stepNo = 1;
+const steps = () => [...document.querySelectorAll('#book .step')];
+const hasSvc = () => Object.values(S.sv).some(Boolean) || S.q.self || S.q.selfg || S.q.other;
+const stepOk = n => n === 1 ? !!S.date : n === 2 ? !!S.time : n === 4 ? !!hasSvc() : n === 5 ? !!S.loc && (S.loc !== 'etc' || !!$('locEtc').value.trim()) : true;
+function showStep(scroll) {
+  steps().forEach((el, i) => { el.hidden = i !== stepNo - 1; });
+  $('wzN').textContent = `${stepNo} / 6`;
+  [...$('wzBar').children].forEach((el, i) => el.classList.toggle('on', i < stepNo));
+  $('back').hidden = stepNo === 1;
+  if (scroll) $('tabs').scrollIntoView({ block: 'start' });
+}
 const durTxt = m => m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`;
 function drawCal() {
   const { y, m } = view; const first = new Date(y, m, 1); const n = new Date(y, m + 1, 0).getDate();
@@ -184,8 +195,14 @@ function sync() {
   $('sumAmt').textContent = won(sum) + approx();
   const miss = !S.date ? '날짜를 골라주세요' : !S.time ? (timeReset ? '시간을 다시 골라주세요' : '시간을 골라주세요') : !Object.values(S.sv).some(Boolean) && !S.q.self && !S.q.selfg && !S.q.other ? '시술 메뉴나 제거를 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : '';
   $('sumTxt').textContent = miss || items.map(i => i[0]).join(' · ') + ` · ${fmtD(S.date)} ${S.time}`;
-  $('go').disabled = !!miss || !ready || busy;
-  $('go').textContent = busy ? '예약 중…' : '예약하기';
+  if (stepNo > 1 && !S.date) { stepNo = 1; showStep(); } else if (stepNo > 2 && !S.time) { stepNo = 2; showStep(); }
+  if (stepNo < 6) {
+    const ask = ['', '날짜를 골라주세요', '시간을 골라주세요', '시술을 골라주세요', '시술 메뉴나 제거를 골라주세요', '방문 장소를 골라주세요'][stepNo];
+    const picked = [S.date ? fmtD(S.date) + (S.time ? ' ' + S.time : '') : '', ...items.map(i => i[0])].filter(Boolean).join(' · ');
+    $('sumTxt').textContent = !stepOk(stepNo) || (stepNo === 3 && !hasSvc()) ? (stepNo === 2 && timeReset ? '시간을 다시 골라주세요' : ask) : picked;
+  }
+  $('go').disabled = stepNo < 6 ? !stepOk(stepNo) : !!miss || !ready || busy;
+  $('go').textContent = stepNo < 6 ? '다음' : busy ? '예약 중…' : '예약하기';
 }
 
 /* ---------- dialog ---------- */
@@ -235,7 +252,9 @@ function validate() {
   dlg('정보를 확인해 주세요', `<p>${!lOk ? '방문 장소를 적어주세요. ' : ''}${!nOk ? '이름을 적어주세요. ' : ''}${!pOk ? '연락처를 010-0000-0000 형식으로 적어주세요.' : ''}</p>`, [{ t: '확인', cls: 'main', fn: () => (!lOk ? $('locEtc') : nOk ? ph : nm).focus() }]);
   return false;
 }
+$('back').onclick = () => { if (stepNo > 1) { stepNo--; showStep(true); sync(); } };
 $('go').onclick = () => {
+  if (stepNo < 6) { if (stepOk(stepNo)) { stepNo++; showStep(true); sync(); } return; }
   if (!validate()) return;
   dlg('이대로 예약할까요?', `<div class="row"><span>일시</span><span>${fmtD(S.date)} ${S.time}</span></div><div class="row"><span>예상 시술시간</span><span>약 ${durTxt(mins())}</span></div><p class="muted">손톱 상태나 디자인에 따라 더 걸릴 수 있어요.</p>${sumRows(S)}${dep() ? `<div class="row pay-d"><span>예약금 (입금 후 확정)</span><span>${won(Math.min(dep(), calc().sum))}</span></div><p class="muted">${DEP_POLICY}</p>` : ''}${S.q.cubic ? '<p class="muted">큐빅·파츠는 종류·개수에 따라 달라요.</p>' : ''}`,
     [{ t: '다시 고르기' }, { t: '예약하기', cls: 'main', fn: submit }]);
@@ -266,7 +285,7 @@ async function submit() {
     try { await setDoc(doc(db, 'photos', `${bid}_${i}`), { bid, data: S.photos[i] }); } catch { photoFail++; }
   }
   addMy(bid); mine.set(bid, item); watchMine(bid); drawMine();
-  Object.assign(S, { sv: { 손관리: null, 발관리: null }, loc: null, date: null, time: null, q: {}, photos: [] }); $('ds').value = '';
+  Object.assign(S, { sv: { 손관리: null, 발관리: null }, loc: null, date: null, time: null, q: {}, photos: [] }); $('ds').value = ''; stepNo = 1; showStep();
   busy = false; drawCal(); drawTimes(); drawPhotos(); sync();
   dlg(dep() ? '예약금을 입금해 주세요' : '예약을 신청했어요', `<p>${fmtD(d)} ${t} 자리를 잡아뒀어요.${dep() ? '' : ' 가게에서 확인하면 확정돼요.'}</p>${dep() ? payBox(item) : ''}<div class="note">${dep() ? '입금이 확인되면' : '가게에서 확인하면'} <b>내 예약</b>에 예약번호가 나와요.</div>${photoFail ? `<p class="err">사진 ${photoFail}장은 올리지 못했어요. 가게에 따로 보내주세요.</p>` : ''}`,
     [{ t: '닫기' }, { t: '내 예약 보기', cls: 'main', fn: () => location.hash = 'mine' }]);
@@ -770,7 +789,7 @@ addEventListener('hashchange', onScroll);
 function gate(m) { $('gate').hidden = !m; $('gate').innerHTML = m || ''; }
 
 /* ---------- start ---------- */
-drawCal(); drawTimes(); drawPhotos(); drawMine(); sync(); onScroll(); drawAccount();
+showStep(); drawCal(); drawTimes(); drawPhotos(); drawMine(); sync(); onScroll(); drawAccount();
 
 if (firebaseConfig.apiKey.startsWith('여기')) {
   gate('<b>아직 연결 전이에요</b>config.js 에 Firebase 설정값을 넣으면 예약을 받을 수 있어요.');

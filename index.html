@@ -201,18 +201,19 @@ textarea{min-height:96px;resize:vertical}
 <section class="card" id="book">
   <h2>예약하기</h2>
   <div id="gate" class="gate" hidden></div>
+  <div class="wz"><span id="wzN">1 / 6</span><div class="wz-bar" id="wzBar"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
   <div class="step" id="stDate">
-    <h3><span class="no">1</span>날짜</h3><div class="sumline" id="dateSum"></div>
+    <h3><span class="no">1</span>언제 오시나요?</h3><div class="sumline" id="dateSum"></div>
     <div class="cal-h"><button id="prev" aria-label="이전 달">‹</button><strong id="calT"></strong><button id="next" aria-label="다음 달">›</button></div>
     <div class="cal" id="cal"></div>
     <div class="legend"><span id="calNote"></span></div>
   </div>
-  <div class="step" id="stTime"><h3><span class="no">2</span>시간</h3><div class="sumline" id="timeSum"></div><div class="times" id="times"></div></div>
-  <div class="step"><h3><span class="no">3</span>시술 메뉴</h3><div class="utabs" id="svcTabs" role="tablist" aria-label="시술 종류"><button role="tab" data-st="손관리" aria-selected="true">손관리</button><button role="tab" data-st="발관리" aria-selected="false">발관리</button></div><div id="svc"></div></div>
-  <div class="step"><h3><span class="no">4</span>제거 · 추가 메뉴</h3><div id="opts"></div></div>
-  <div class="step"><h3><span class="no">5</span>방문 장소</h3><div id="loc"></div><div id="locEtcWrap" hidden><label class="f" for="locEtc">방문 장소</label><input class="t" id="locEtc" maxlength="60" placeholder="예: 계룡시 ○○아파트"><p class="muted" style="margin:6px 0 0">출장비는 따로 연락드릴게요.</p></div></div>
+  <div class="step" id="stTime"><h3><span class="no">2</span>몇 시에 오시나요?</h3><div class="sumline" id="timeSum"></div><div class="times" id="times"></div></div>
+  <div class="step"><h3><span class="no">3</span>어떤 시술 받으세요?</h3><div class="utabs" id="svcTabs" role="tablist" aria-label="시술 종류"><button role="tab" data-st="손관리" aria-selected="true">손관리</button><button role="tab" data-st="발관리" aria-selected="false">발관리</button></div><div id="svc"></div></div>
+  <div class="step"><h3><span class="no">4</span>제거나 추가할 게 있나요?</h3><p class="muted wz-sub">없으면 다음을 눌러주세요.</p><div id="opts"></div></div>
+  <div class="step"><h3><span class="no">5</span>어디서 받으세요?</h3><div id="loc"></div><div id="locEtcWrap" hidden><label class="f" for="locEtc">방문 장소</label><input class="t" id="locEtc" maxlength="60" placeholder="예: 계룡시 ○○아파트"><p class="muted" style="margin:6px 0 0">출장비는 따로 연락드릴게요.</p></div></div>
   <div class="step">
-    <h3><span class="no">6</span>예약자 정보</h3>
+    <h3><span class="no">6</span>예약자 정보를 적어주세요</h3>
     <label class="f" for="nm">이름</label><input class="t" id="nm" autocomplete="name" maxlength="20">
     <label class="f" for="ph">연락처</label><input class="t" id="ph" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" maxlength="13">
     <label class="f" for="ds">원하는 디자인 · 요청사항</label><textarea id="ds" maxlength="500" placeholder="색, 분위기, 길이, 제거 여부, 알레르기 등"></textarea>
@@ -386,7 +387,7 @@ footer .logo{font-size:36px;display:block}
 </style>
 <div class="bar" id="bar"><div>
   <div class="sum"><small id="sumTxt">시술을 골라주세요</small><strong id="sumAmt">0원</strong></div>
-  <button class="btn main" id="go" disabled>예약하기</button>
+  <button class="btn" id="back" hidden>이전</button><button class="btn main" id="go" disabled>다음</button>
 </div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
   <h2 id="dlgT"></h2>
@@ -519,7 +520,20 @@ body:not([data-page=menu]) .hero[data-hero=minimal] .sub,body:not([data-page=men
 #stTime.done{margin-top:0}
 .bk .pay{border:0;border-top:1px solid var(--line);border-radius:0;padding:4px 0 0}
 .step h3{margin-bottom:14px}
+
+/* ---- 한 화면에 한 단계 ---- */
+.wz{display:flex;align-items:center;gap:12px;margin:-4px 0 6px}
+.wz span{flex:none;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.wz-bar{flex:1;display:flex;gap:4px}
+.wz-bar i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.wz-bar i.on{background:var(--pk)}
+#book .step{padding-top:18px}
+#book .step[hidden]{display:none!important}
+#book .step h3{font-size:22px;line-height:1.35;margin-bottom:18px}
+#book .step h3 .no{display:none}
+#book .wz-sub{margin:-12px 0 16px;font-size:14px}
+#back{flex:none;height:52px;padding:0 18px}
 </style>
-<script type="module" src="app.js?v=39"></script>
+<script type="module" src="app.js?v=40"></script>
 </body>
 </html>

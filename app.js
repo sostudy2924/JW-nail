@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=11';
+import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=12';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -250,11 +250,11 @@ async function submit() {
   for (let i = 0; i < S.photos.length; i++) {
     try { await setDoc(doc(db, 'photos', `${bid}_${i}`), { bid, data: S.photos[i] }); } catch { photoFail++; }
   }
-  addMy(bid); mine.set(bid, item); drawMine();
+  addMy(bid); mine.set(bid, item); watchMine(bid); drawMine();
   Object.assign(S, { sv: { 네일: null, 페디: null }, loc: null, date: null, time: null, q: {}, photos: [] }); $('ds').value = '';
   busy = false; drawCal(); drawTimes(); drawPhotos(); sync();
-  dlg(dep() ? '예약금을 입금해 주세요' : '예약을 신청했어요', `<p>${fmtD(d)} ${t} 자리를 잡아뒀어요.${dep() ? '' : ' 가게에서 확인하면 확정돼요.'}</p>${dep() ? payBox(item) : ''}<div class="note">예약번호 <b>${bid}</b><br>다른 기기에서 확인하거나 취소할 때 필요해요. 캡처해 두세요.</div>${photoFail ? `<p class="err">사진 ${photoFail}장은 올리지 못했어요. 가게에 따로 보내주세요.</p>` : ''}`,
-    [{ t: '번호 복사', keep: true, fn: () => navigator.clipboard?.writeText(bid).catch(() => { }) }, { t: '내 예약 보기', cls: 'main', fn: () => location.hash = 'mine' }]);
+  dlg(dep() ? '예약금을 입금해 주세요' : '예약을 신청했어요', `<p>${fmtD(d)} ${t} 자리를 잡아뒀어요.${dep() ? '' : ' 가게에서 확인하면 확정돼요.'}</p>${dep() ? payBox(item) : ''}<div class="note">${dep() ? '입금이 확인되면' : '가게에서 확인하면'} <b>내 예약</b>에 예약번호가 나와요. 이 기기에서 바로 확인할 수 있어요.</div>${photoFail ? `<p class="err">사진 ${photoFail}장은 올리지 못했어요. 가게에 따로 보내주세요.</p>` : ''}`,
+    [{ t: '닫기' }, { t: '내 예약 보기', cls: 'main', fn: () => location.hash = 'mine' }]);
 }
 
 /* ---------- cancel ---------- */
@@ -281,9 +281,14 @@ const detail = it => {
 };
 const isPast = it => it.date < tKey;
 const chip = it => it.status === 'cancelled' ? `<span class="chip">${it.by === 'admin' ? '가게에서 취소' : '취소됨'}</span>` : isPast(it) ? '<span class="chip">지난 예약</span>' : it.status === 'pending' ? '<span class="chip wait">입금 대기</span>' : '<span class="chip ok">예약 확정</span>';
+const watched = new Set();
+function watchMine(id) {
+  if (watched.has(id) || watched.size >= 30) return; watched.add(id);
+  onSnapshot(doc(db, 'bookings', id), s => { if (s.exists()) { mine.set(id, s.data()); drawMine(); } }, () => { });
+}
 async function loadMine() {
   if (!db) return;
-  await Promise.all(myIds().map(async id => { try { const s = await getDoc(doc(db, 'bookings', id)); if (s.exists()) mine.set(id, s.data()); } catch { } }));
+  for (const id of myIds()) watchMine(id);
   drawMine();
 }
 function drawMine() {
@@ -291,7 +296,7 @@ function drawMine() {
   const items = [...mine].map(([bid, it]) => ({ bid, ...it })).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   if (!items.length) { el.innerHTML = '<p class="empty">이 기기에서 한 예약이 없어요.</p>'; return; }
   const up = items.filter(i => i.status !== 'cancelled' && !isPast(i)), rest = items.filter(i => !up.includes(i)).reverse();
-  const card = (it, can) => `<div class="bk"><div class="bk-h"><strong>${fmtD(it.date)} ${esc(it.time)}</strong>${chip(it)}</div><p>${detail(it)}</p><p class="muted">${won(it.total)} · 예약번호 ${esc(it.bid)}</p>${can && it.status === 'pending' && dep() ? payBox(it) : ''}${can ? `<div class="acts"><button class="btn sm danger" data-cancel="${esc(it.bid)}">예약 취소</button></div>` : ''}</div>`;
+  const card = (it, can) => `<div class="bk"><div class="bk-h"><strong>${fmtD(it.date)} ${esc(it.time)}</strong>${chip(it)}</div><p>${detail(it)}</p><p class="muted">${won(it.total)}${it.status === 'booked' ? ` · 예약번호 <b>${esc(it.bid)}</b>` : it.status === 'pending' ? ' · 예약번호는 입금 확인 후에 나와요' : ''}</p>${can && it.status === 'pending' && dep() ? payBox(it) : ''}${can ? `<div class="acts"><button class="btn sm danger" data-cancel="${esc(it.bid)}">예약 취소</button></div>` : ''}</div>`;
   el.innerHTML = (up.length ? up.map(i => card(i, true)).join('') : '<p class="empty">다가오는 예약이 없어요.</p>') + (rest.length ? `<p class="day">지난 · 취소된 예약</p>${rest.map(i => card(i, false)).join('')}` : '');
 }
 $('findBtn').onclick = async () => {
@@ -300,7 +305,7 @@ $('findBtn').onclick = async () => {
   try {
     const s = await getDoc(doc(db, 'bookings', id));
     if (!s.exists()) return dlg('예약을 찾지 못했어요', '<p>번호를 다시 확인해 주세요.</p>', [{ t: '확인', cls: 'main' }]);
-    mine.set(id, s.data()); addMy(id); $('findIn').value = ''; drawMine();
+    mine.set(id, s.data()); addMy(id); watchMine(id); $('findIn').value = ''; drawMine();
   } catch { oops(); }
 };
 

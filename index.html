@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Jw nail 지인 전용 네일 예약">
+<title>Jw nail 예약</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<link href="https://fonts.googleapis.com/css2?family=Allura&family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:light-dark(#f5f3f3,#121011);--card:light-dark(#fff,#1c191a);--ink:light-dark(#221d1e,#efeaeb);--sub:light-dark(#6b6264,#aaa0a3);--line:light-dark(#ece7e8,#2f2a2c);--pk:light-dark(#a24d63,#e595a9);--pk-ink:light-dark(#fff,#2a1219);--pk-bg:light-dark(#fbf2f4,#2b1e22);--sel:light-dark(#221d1e,#efeaeb);--sel-ink:light-dark(#fff,#1c191a);--err:light-dark(#b42318,#ff8a80)}
+:root[data-theme]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html{scroll-padding-top:60px}
+.wrap{max-width:640px;margin:0 auto}
+section.card{background:var(--card);padding:28px 20px 32px;margin-bottom:10px}
+h2{font:700 21px/1.3 "Gowun Batang",serif;margin:0 0 18px}
+h3{font-size:16px;margin:0 0 10px}
+.muted{color:var(--sub);font-size:14px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--pk);outline-offset:2px}
+.btn{height:48px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.main{background:var(--pk);color:var(--pk-ink);border-color:var(--pk)}
+.btn.sm{height:40px;padding:0 14px;font-size:14px}
+.btn.danger{color:var(--err)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.hero{background:var(--card);padding:24px 20px 22px}
+.cover{height:150px;border-radius:14px;background:var(--pk-bg);display:grid;place-items:center;margin-bottom:20px}
+.logo{font-family:Allura,cursive;font-size:68px;line-height:1;color:var(--pk)}
+h1{font-size:23px;margin:0}
+h1 small{font-size:14px;font-weight:500;color:var(--sub);margin-left:6px}
+.meta{margin:6px 0 0;color:var(--sub);font-size:14px}
+.tabs{position:sticky;top:0;z-index:5;display:flex;background:var(--card);border-block:1px solid var(--line);margin-bottom:10px;overflow-x:auto}
+.tabs a{flex:1 0 auto;text-align:center;padding:14px 12px;color:var(--sub);text-decoration:none;font-size:15px}
+.tabs a.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--ink)}
+.tabs a[hidden]{display:none}
+</style>
+<header class="hero" id="home">
+  <div class="cover"><span class="logo">Jw nail</span></div>
+  <h1>Jw nail<small>네일아트 · 지인 전용</small></h1>
+  <p class="meta">논산 · 대전 출장 네일 · 100% 사전 예약제</p>
+</header>
+<nav class="tabs" id="tabs" aria-label="페이지 메뉴">
+  <a href="#menu">메뉴</a><a href="#book">예약</a><a href="#mine">내 예약</a><a href="#admin" id="adminTab" hidden>예약 관리</a><a href="#info">안내</a>
+</nav>
+
+<style>
+.grp+.grp{margin-top:26px}
+.grp h3{font-size:14px;color:var(--sub);font-weight:600;margin:0 0 2px}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .en{display:block;font-size:13px;color:var(--sub)}
+.p{font-weight:700;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;color:var(--pk);font-weight:600}
+.menu-img{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.menu-img summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.menu-img img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin-top:10px}
+</style>
+<section class="card" id="menu">
+  <h2>메뉴</h2>
+  <div id="menuList"></div>
+  <details class="menu-img"><summary>가격표 사진으로 보기</summary><a href="menu.jpg" target="_blank" rel="noopener"><img src="menu.jpg" alt="Jw nail 가격표: 기본 시술, 추가 메뉴, 출장비, 안내" loading="lazy"></a></details>
+</section>
+
+<style>
+.step{padding-block:22px;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0;padding-top:0}
+.step h3 span{color:var(--sub);font-weight:400;font-size:13px;margin-left:6px}
+.pick{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.pick:last-child{border-bottom:0}
+.pick .dot{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--sub)}
+.pick.sq .dot{border-radius:5px}
+.pick[aria-pressed=true] .dot{border:6px solid var(--sel)}
+.pick.sq[aria-pressed=true] .dot{border-width:10px}
+.pick .lb{flex:1}
+.pick .en{display:block;font-size:13px;color:var(--sub)}
+.cnt{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid var(--line)}
+.cnt .lb{flex:1}
+.cnt .lb .en{display:block;font-size:13px;color:var(--sub)}
+.cnt .ctl{display:flex;align-items:center}
+.cnt .ctl button{width:40px;height:40px;border:1px solid var(--line);background:var(--card);font-size:18px}
+.cnt .ctl button:first-child{border-radius:8px 0 0 8px}.cnt .ctl button:last-child{border-radius:0 8px 8px 0}
+.cnt output{width:40px;height:40px;display:grid;place-items:center;border-block:1px solid var(--line)}
+</style>
+<style>
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-h strong{font-size:17px}
+.cal-h button{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--card);font-size:18px}
+.cal-h button:disabled{opacity:.3}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.cal .wd{font-size:13px;color:var(--sub);padding:6px 0}
+.cal .wd:first-child,.cal .sun{color:var(--err)}
+.cal button{height:46px;border:0;background:none;border-radius:50%;font-size:15px;position:relative;width:46px;max-width:100%;justify-self:center}
+.cal button:disabled{color:var(--sub);opacity:.45}
+.cal button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);opacity:1}
+.cal button .mk{position:absolute;left:0;right:0;bottom:3px;font-size:10px;line-height:1}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--sub)}
+.times{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.times button{height:46px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.times button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
+.times button:disabled{color:var(--sub);background:var(--bg);text-decoration:line-through}
+label.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 6px}
+input.t,textarea{width:100%;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+input.t[aria-invalid=true]{border-color:var(--err)}
+textarea{min-height:96px;resize:vertical}
+.err{color:var(--err);font-size:14px;margin:6px 0 0}
+.note{background:var(--pk-bg);border-radius:10px;padding:12px 14px;font-size:14px;margin-top:12px}
+.note b{color:var(--pk)}
+.photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ph{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgb(0 0 0/.6);color:#fff;font-size:14px}
+.ph.add{display:grid;place-items:center;color:var(--sub);font-size:13px;text-align:center;cursor:pointer;border-style:dashed}
+.ph.add input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.gate{padding:18px;border-radius:10px;background:var(--bg);font-size:15px}
+.gate b{display:block;margin-bottom:4px}
+</style>
+<section class="card" id="book">
+  <h2>예약하기</h2>
+  <div id="gate" class="gate" hidden></div>
+  <div class="step"><h3>시술 <span>하나 선택</span></h3><div id="svc"></div></div>
+  <div class="step"><h3>추가 옵션 <span>선택 사항</span></h3><div id="opts"></div></div>
+  <div class="step"><h3>방문 장소 <span>하나 선택</span></h3><div id="loc"></div></div>
+  <div class="step">
+    <h3>날짜</h3>
+    <div class="cal-h"><button id="prev" aria-label="이전 달">‹</button><strong id="calT"></strong><button id="next" aria-label="다음 달">›</button></div>
+    <div class="cal" id="cal"></div>
+    <div class="legend"><span>오늘부터 1년 뒤까지 예약할 수 있어요</span><span id="calNote"></span></div>
+  </div>
+  <div class="step"><h3>시간</h3><div class="times" id="times"></div></div>
+  <div class="step">
+    <h3>예약자 정보</h3>
+    <label class="f" for="nm">이름</label><input class="t" id="nm" autocomplete="name" maxlength="20">
+    <label class="f" for="ph">연락처</label><input class="t" id="ph" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" maxlength="13">
+    <label class="f" for="ds">원하는 디자인</label><textarea id="ds" maxlength="500" placeholder="원하는 색, 길이, 분위기를 적어주세요"></textarea>
+    <label class="f">참고 사진 <span id="phCnt">최대 3장</span></label>
+    <div class="photos" id="photos"></div>
+    <p class="err" id="phErr" hidden></p>
+    <p class="note">출장 네일 시 <b>원하는 디자인</b>을 미리 알려주세요.</p>
+  </div>
+</section>
+
+<style>
+.bk{padding:16px 0;border-bottom:1px solid var(--line)}
+.bk:last-child{border-bottom:0}
+.bk-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.bk-h strong{font-size:16px}
+.chip{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--sub);white-space:nowrap}
+.chip.ok{background:var(--pk-bg);color:var(--pk)}
+.bk p{margin:4px 0 0;font-size:14px}
+.bk .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bk .thumbs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.bk .thumbs a{display:block;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.bk .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.empty{padding:20px 0;color:var(--sub);font-size:15px}
+.day{font-size:14px;font-weight:700;color:var(--sub);margin:22px 0 0;padding-bottom:6px;border-bottom:1px solid var(--ink)}
+.day:first-child{margin-top:0}
+</style>
+<section class="card" id="mine">
+  <h2>내 예약</h2>
+  <div class="inl"><input class="t" id="findIn" placeholder="예약번호로 찾기" autocomplete="off" aria-label="예약번호"><button class="btn" id="findBtn">찾기</button></div>
+  <p class="muted" style="margin:0 0 8px">이 기기에서 한 예약은 자동으로 보여요. 다른 기기라면 예약번호를 넣어주세요.</p>
+  <div id="mineList"><p class="empty">불러오는 중이에요…</p></div>
+</section>
+
+<style>
+.adm-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.adm-tabs button{height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.adm-tabs button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
+.inl{display:flex;gap:8px;margin-bottom:6px}
+.inl input{flex:1}
+.stat{display:flex;gap:24px;margin-bottom:18px}
+.stat div{font-size:13px;color:var(--sub)}
+.stat b{display:block;font-size:24px;color:var(--ink)}
+</style>
+<section class="card" id="admin" hidden>
+  <div class="bk-h"><h2>예약 관리</h2><button class="btn sm" id="lock">로그아웃</button></div>
+  <div class="stat" id="stat"></div>
+  <div class="adm-tabs" id="admTabs">
+    <button data-at="up" aria-pressed="true">다가오는 예약</button>
+    <button data-at="all" aria-pressed="false">전체 기록</button>
+    <button data-at="bl" aria-pressed="false">블랙리스트</button>
+    <button data-at="off" aria-pressed="false">휴무일</button>
+  </div>
+  <div id="admBody"></div>
+</section>
+
+<style>
+.info dl{margin:0;display:grid;grid-template-columns:5em minmax(0,1fr);row-gap:14px;font-size:15px}
+.info dt{color:var(--sub)}
+.info dd{margin:0}
+footer{text-align:center;padding:28px 20px 130px;color:var(--sub);font-size:13px}
+footer .logo{font-size:36px;display:block}
+.adm-link{margin-top:18px;border:0;background:none;color:var(--sub);font-size:12px;text-decoration:underline;padding:8px}
+</style>
+<section class="card info" id="info">
+  <h2>안내</h2>
+  <dl>
+    <dt>운영</dt><dd>지인 전용, 100% 사전 예약제예요.</dd>
+    <dt>지역</dt><dd>논산(집 방문 또는 장소 대여), 대전 출장</dd>
+    <dt>제거</dt><dd>자샵 제거는 젤 시술과 함께 받으면 무료, 타샵 제거는 15,000원이에요.</dd>
+    <dt>취소</dt><dd>내 예약에서 언제든 취소할 수 있어요. 예약번호를 아는 본인만 취소할 수 있으니 번호를 꼭 저장해 두세요.</dd>
+    <dt>디자인</dt><dd>원하는 디자인과 참고 사진은 예약할 때 함께 보내주세요.</dd>
+  </dl>
+</section>
+<footer><span class="logo">Thank you</span>See you again<br><button class="adm-link" id="admLink">예약 관리</button></footer>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line)}
+.bar>div{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+.bar .sum{flex:1}
+.bar .sum small{display:block;color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sum strong{font-size:20px}
+.bar .btn{height:52px;padding:0 24px;font-size:16px}
+.bar .btn:disabled{background:var(--line);border-color:var(--line);color:var(--sub)}
+.dlg{position:fixed;inset:0;z-index:9;background:rgb(0 0 0/.45);display:none;align-items:flex-end;justify-content:center}
+.dlg.on{display:flex}
+.dlg>div{background:var(--card);width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:26px 20px calc(20px + env(safe-area-inset-bottom))}
+.dlg h2{margin-bottom:8px}
+.dlg .row{font-size:15px}
+.dlg .tot{font-size:17px;font-weight:700}
+.dlg .acts{display:flex;gap:8px;margin-top:18px}
+.dlg .acts .btn{flex:1}
+</style>
+<div class="bar" id="bar"><div>
+  <div class="sum"><small id="sumTxt">시술을 골라주세요</small><strong id="sumAmt">0원</strong></div>
+  <button class="btn main" id="go" disabled>예약하기</button>
+</div></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
+  <h2 id="dlgT"></h2>
+  <div id="dlgBody"></div>
+  <div class="acts" id="dlgActs"></div>
+</div></div>
+
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

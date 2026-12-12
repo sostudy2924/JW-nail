@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ▼ 관리자 이메일 (config.js 의 ADMIN_EMAIL 과 똑같이)
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'cjw2195@naver.com';
+    }
+    function bookingAfter(id) {
+      return getAfter(/databases/$(database)/documents/bookings/$(id));
+    }
+
+    // 예약된 시간칸: 누구나 읽기(마감 표시용), 예약과 함께만 생성, 덮어쓰기 금지
+    match /slots/{sid} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['bid', 'date'])
+        && existsAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bid))
+        && bookingAfter(request.resource.data.bid).data.slot == sid;
+      allow delete: if isAdmin()
+        || bookingAfter(resource.data.bid).data.status == 'cancelled';
+    }
+
+    // 예약: 예약번호(추측 불가 12자)를 아는 사람만 한 건씩 열람, 목록은 관리자만
+    match /bookings/{bid} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if bid.size() >= 12
+        && request.resource.data.status == 'booked'
+        && request.resource.data.slot == request.resource.data.date + '_' + request.resource.data.time.replace(':', '')
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20
+        && request.resource.data.phoneKey is string
+        && request.resource.data.phoneKey.matches('01[0-9]{8,9}')
+        && request.resource.data.design is string && request.resource.data.design.size() <= 500
+        && !exists(/databases/$(database)/documents/bl/$(request.resource.data.phoneKey))
+        && !exists(/databases/$(database)/documents/closed/$(request.resource.data.date))
+        && getAfter(/databases/$(database)/documents/slots/$(request.resource.data.slot)).data.bid == bid;
+      allow update: if isAdmin() || (
+        resource.data.status == 'booked'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt', 'by'])
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.by == 'me');
+      allow delete: if isAdmin();
+    }
+
+    // 참고 사진(압축된 이미지): 예약 한 건당 3장까지
+    match /photos/{pid} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['bid', 'data'])
+        && pid.matches(request.resource.data.bid + '_[0-2]')
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 900000
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bid)).data.status == 'booked';
+      allow delete: if isAdmin();
+    }
+
+    // 휴무일: 누구나 읽기, 관리자만 쓰기
+    match /closed/{d} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 블랙리스트(전화번호 기준): 관리자만
+    match /bl/{k} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

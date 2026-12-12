@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=24';
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import * as CFG from './config.js?v=25';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -650,12 +650,13 @@ let me = null, accSubs = [];
 function drawAccount() {
   const html = me && !admin
     ? `<div class="acc on"><span><b>${esc(me.email || me.displayName || '연결된 계정')}</b>으로 연결됨<small>다른 기기에서 같은 계정으로 연결하면 예약과 문의가 그대로 보여요.</small></span><button class="lnk" data-acc="out">연결 해제</button></div>`
-    : `<div class="acc"><span><b>계정 연결</b><small>연결해두면 휴대폰을 바꾸거나 다른 기기에서 열어도 내 예약과 문의가 사라지지 않아요.</small></span><button class="btn sm" data-acc="google">구글로 연결</button></div>`;
+    : `<div class="acc"><span><b>계정 연결</b><small>연결해두면 휴대폰을 바꾸거나 다른 기기에서 열어도 내 예약과 문의가 사라지지 않아요.</small></span><span class="acc-b"><button class="btn sm" data-acc="google">구글로 연결</button><button class="btn sm" data-acc="email">이메일로 연결</button></span></div>`;
   for (const id of ['accMine', 'accAsk']) if ($(id)) $(id).innerHTML = admin ? '' : html;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-acc]'); if (!b || !auth) return;
   if (b.dataset.acc === 'out') return dlg('계정 연결을 해제할까요?', '<p>이 기기에서만 해제돼요. 예약은 계정에 그대로 남아 있어서 다시 연결하면 보여요.</p>', [{ t: '그만두기' }, { t: '해제하기', cls: 'main', fn: () => signOut(auth) }]);
+  if (b.dataset.acc === 'email') return emailAcc();
   const pv = new GoogleAuthProvider(); pv.setCustomParameters({ prompt: 'select_account' });
   try { await signInWithPopup(auth, pv); }
   catch (x) {
@@ -665,6 +666,30 @@ document.addEventListener('click', async e => {
     dlg('계정을 연결하지 못했어요', `<p>${c === 'auth/unauthorized-domain' ? '가게 설정이 아직 끝나지 않았어요. 가게에 알려주세요.' : c === 'auth/operation-not-allowed' ? '구글 연결이 아직 켜져 있지 않아요. 가게에 알려주세요.' : '잠시 뒤 다시 시도해 주세요.'} <span class="muted">(${esc(c || '알 수 없음')})</span></p><p class="muted">카카오톡 안에서 열었다면 오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 한 뒤 연결해 주세요.</p>`, [{ t: '확인', cls: 'main' }]);
   }
 });
+function emailAcc(err = '', em = '') {
+  dlg('이메일로 연결', `<p class="muted" style="margin-top:0">네이버 메일 등 어떤 이메일이든 괜찮아요. 처음이면 <b>새로 만들기</b>, 전에 만들었다면 <b>로그인</b>을 눌러주세요.</p>
+    <label class="f" for="accEm">이메일</label><input class="t" id="accEm" type="email" autocomplete="email" value="${esc(em)}" placeholder="예: name@naver.com">
+    <label class="f" for="accPw">비밀번호 <span>(6자 이상)</span></label><input class="t" id="accPw" type="password" autocomplete="current-password">
+    ${err ? `<p class="err">${err}</p>` : ''}<p><button class="lnk" id="accReset" style="padding:8px 0">비밀번호를 잊었어요</button></p>`,
+    [{ t: '새로 만들기', fn: () => accDo(true) }, { t: '로그인', cls: 'main', fn: () => accDo(false) }]);
+  $('accEm').focus();
+  $('accReset').onclick = async () => { const v = $('accEm').value.trim(); if (!v) return emailAcc('이메일을 먼저 적어주세요.'); try { await sendPasswordResetEmail(auth, v); emailAcc('비밀번호 재설정 메일을 보냈어요. 메일함을 확인해 주세요.', v); } catch { emailAcc('메일을 보내지 못했어요. 이메일을 확인해 주세요.', v); } };
+}
+async function accDo(create) {
+  const em = $('accEm').value.trim(), pw = $('accPw').value;
+  if (!em || pw.length < 6) return emailAcc(!em ? '이메일을 적어주세요.' : '비밀번호는 6자 이상이에요.', em);
+  if (em.toLowerCase() === String(ADMIN_EMAIL).toLowerCase()) return emailAcc('이 이메일은 쓸 수 없어요.', '');
+  try { create ? await createUserWithEmailAndPassword(auth, em, pw) : await signInWithEmailAndPassword(auth, em, pw); }
+  catch (x) {
+    const c = x?.code || '';
+    emailAcc(c === 'auth/email-already-in-use' ? '이미 만든 계정이에요. 로그인을 눌러주세요.'
+      : c === 'auth/invalid-email' ? '이메일 형식을 확인해 주세요.'
+      : c === 'auth/weak-password' ? '비밀번호를 더 길게 해주세요.'
+      : c === 'auth/too-many-requests' ? '여러 번 틀려서 잠시 막혔어요. 조금 뒤 다시 해주세요.'
+      : c.includes('credential') || c === 'auth/wrong-password' || c === 'auth/user-not-found' ? '이메일이나 비밀번호가 맞지 않아요. 처음이면 새로 만들기를 눌러주세요.'
+      : '연결하지 못했어요. (' + esc(c || '알 수 없음') + ')', em);
+  }
+}
 async function onAccount(u) {
   accSubs.forEach(f => f()); accSubs = [];
   me = u && u.email !== ADMIN_EMAIL ? u : null;

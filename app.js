@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=35';
+import * as CFG from './config.js?v=36';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -17,28 +17,28 @@ const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; return [...cr
 
 // [id, 분류, 이름, 설명, 가격, 젤 시술 여부, 시술시간]
 const SVC = [
-  ['h-care', '손관리', '기본케어', '손톱 길이·모양, 큐티클 정리 후 영양제까지 바르는 시술', 15000, 0, '30분', 30],
-  ['h-one', '손관리', '손젤 기본', '손케어 + 젤 네일 (1컬러)', 25000, 1, '1시간', 60],
-  ['h-mag', '손관리', '자석젤', '자석을 이용해 반짝임을 살린 젤 네일', 30000, 1, '1시간', 60],
-  ['h-grad', '손관리', '그라데이션 · 프렌치', '그라데이션 또는 프렌치', 40000, 1, '2시간 정도', 120],
-  ['f-care', '발관리', '기본케어', '발톱 길이·모양, 큐티클 정리 후 영양제까지 바르는 시술', 25000, 0, '30분', 30],
-  ['f-one', '발관리', '발젤 기본', '발케어 + 젤 (1컬러)', 35000, 1, '1시간', 60],
-  ['f-mag', '발관리', '자석젤', '자석을 이용해 반짝임을 살린 젤', 40000, 1, '1시간', 60],
-  ['f-grad', '발관리', '그라데이션 · 프렌치', '그라데이션 또는 프렌치', 50000, 1, '2시간 정도', 120]
+  ['h-care', '손관리', '기본케어', '길이·모양·큐티클 정리 + 영양제', 15000, 0, '30분', 30],
+  ['h-one', '손관리', '손젤 기본', '손케어 + 젤 1컬러', 25000, 1, '1시간', 60],
+  ['h-mag', '손관리', '자석젤', '', 30000, 1, '1시간', 60],
+  ['h-grad', '손관리', '그라데이션 · 프렌치', '', 40000, 1, '2시간 정도', 120],
+  ['f-care', '발관리', '기본케어', '길이·모양·큐티클 정리 + 영양제', 25000, 0, '30분', 30],
+  ['f-one', '발관리', '발젤 기본', '발케어 + 젤 1컬러', 35000, 1, '1시간', 60],
+  ['f-mag', '발관리', '자석젤', '', 40000, 1, '1시간', 60],
+  ['f-grad', '발관리', '그라데이션 · 프렌치', '', 50000, 1, '2시간 정도', 120]
 ];
 const CATS = { 손관리: '손', 발관리: '발', 네일: '손', 페디: '발' };
 const REMOVE_MIN = 30; // 제거 시간
 const svcName = id => { const s = SVC.find(x => x[0] === id); return s ? `[${CATS[s[1]]}] ${s[2]}` : ''; };
 const svcList = it => (Array.isArray(it.svc) ? it.svc : [it.svc]).map(svcName).filter(Boolean).join(' + ');
 const OPT = [
-  ['self', '자샵 제거 (제거만)', '저희 샵에서 한 젤 제거만 · 30분', 10000, 'tog'],
-  ['selfg', '자샵 제거 (손젤과 함께)', '젤 시술과 같이 받으면 무료 · 30분', 0, 'tog', '무료'],
-  ['other', '타샵 제거', '다른 샵 젤 제거 · 30분 · 연장·파츠가 많으면 추가 요금', 15000, 'tog'],
-  ['cubic', '큐빅 · 파츠', '종류·개수에 따라 달라요', 3000, 'tog', '3,000원~'],
-  ['wrap', '랩핑', '찢어진 손톱을 보수하는 시술 · 1개당', 5000, 'cnt'],
-  ['ext', '연장', '짧은 손톱을 길어지게 하는 시술 · 1개당', 10000, 'cnt']
+  ['self', '자샵 제거 (제거만)', '30분', 10000, 'tog'],
+  ['selfg', '자샵 제거 (손젤과 함께)', '30분', 0, 'tog', '무료'],
+  ['other', '타샵 제거', '30분 · 연장·파츠 많으면 추가', 15000, 'tog'],
+  ['cubic', '큐빅 · 파츠', '종류·개수별', 3000, 'tog', '3,000원~'],
+  ['wrap', '랩핑', '찢어진 손톱 보수 · 1개', 5000, 'cnt'],
+  ['ext', '연장', '길이 연장 · 1개', 10000, 'cnt']
 ];
-const LOC = [['ns-room', '논산 · 장소 대여', 'Nonsan / Rented Space', 8000], ['ns-home', '논산 · 집', 'Nonsan / Home', 4000], ['dj', '대전', 'Daejeon', 15000], ['etc', '기타', '목록에 없는 곳', null]];
+const LOC = [['ns-room', '논산 · 장소 대여', 'Nonsan / Rented Space', 8000], ['ns-home', '논산 · 집', 'Nonsan / Home', 4000], ['dj', '대전', 'Daejeon', 15000], ['etc', '기타', '직접 적기', null]];
 const TIMES = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
 const name = (arr, id) => (arr.find(x => x[0] === id) || [])[1] || '';
 
@@ -58,16 +58,16 @@ const myIds = () => { try { return JSON.parse(localStorage.getItem(MY) || '[]');
 const addMy = id => { try { const l = myIds(); if (!l.includes(id)) localStorage.setItem(MY, JSON.stringify([...l, id].slice(-30))); } catch { } };
 
 /* ---------- menu (가격표) ---------- */
-const ART = '<b>디자인 아트</b>는 디자인마다 추가 비용이 달라요.';
+const ART = '디자인 아트는 추가 비용이 있어요.';
 const li = (n, v, sub = '', em = '') => `<li><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}${em ? `<em>${em}</em>` : ''}</span><span class="ld"></span><span class="v">${v}</span></li>`;
 const num = n => Number(n).toLocaleString('ko-KR');
-const svcBlock = cat => `<ul>${SVC.filter(s => s[1] === cat).map(s => li(s[2], num(s[4]), s[3])).join('')}</ul><p class="foot">${ART}<br>시술시간은 젤 기본 1시간, 아트 2시간, 제거만 30분 정도예요.</p>`;
+const svcBlock = cat => `<ul>${SVC.filter(s => s[1] === cat).map(s => li(s[2], num(s[4]), s[3])).join('')}</ul><p class="foot">${ART}</p>`;
 const MENU = {
   nail: () => `<h3>손관리<span>HAND</span></h3>${svcBlock('손관리')}`,
   pedi: () => `<h3>발관리<span>FOOT</span></h3>${svcBlock('발관리')}`,
-  extra: () => `<h3>제거<span>REMOVAL</span></h3><ul>${li('자샵제거 (제거만)', '10,000')}${li('자샵제거 (손젤과 함께)', '무료')}${li('타샵제거', '15,000')}</ul><p class="foot">제거는 30분 정도예요. 타샵 제거 시 연장 네일이나 파츠가 많으면 추가 요금이 생길 수 있어요.</p>
-    <h3>추가 메뉴<span>OPTION</span></h3><ul>${li('큐빅 · 파츠', '3,000~', '종류·개수에 따라 달라요')}${li('랩핑 1ea', '5,000', '찢어진 손톱을 보수하는 시술')}${li('연장 1ea', '10,000', '짧은 손톱을 길어지게 하는 시술')}</ul>`,
-  visit: () => `<h3>출장비<span>VISIT FEE</span></h3><ul>${LOC.map(l => li(l[0] === 'etc' ? '그 밖의 지역' : l[1], l[3] == null ? '별도 문의' : num(l[3]))).join('')}</ul><p class="foot">출장 네일 시 <b>원하는 디자인과 요청사항</b>을 미리 알려주세요.</p>`,
+  extra: () => `<h3>제거<span>REMOVAL</span></h3><ul>${li('자샵제거 (제거만)', '10,000')}${li('자샵제거 (손젤과 함께)', '무료')}${li('타샵제거', '15,000')}</ul><p class="foot">연장·파츠가 많으면 추가 요금이 있어요.</p>
+    <h3>추가 메뉴<span>OPTION</span></h3><ul>${li('큐빅 · 파츠', '3,000~', '종류·개수별')}${li('랩핑 1ea', '5,000', '찢어진 손톱을 보수하는 시술')}${li('연장 1ea', '10,000', '짧은 손톱을 길어지게 하는 시술')}</ul>`,
+  visit: () => `<h3>출장비<span>VISIT FEE</span></h3><ul>${LOC.map(l => li(l[0] === 'etc' ? '그 밖의 지역' : l[1], l[3] == null ? '별도 문의' : num(l[3]))).join('')}</ul>`,
   all: () => `<a href="menu.jpg" target="_blank" rel="noopener"><img class="menu-pic" src="menu.jpg" alt="Jw nail 전체 가격표"></a>`
 };
 function drawMenu(k) {
@@ -80,7 +80,7 @@ drawMenu('nail');
 /* ---------- pickers ---------- */
 function drawSvc() {
   for (const x of $('svcTabs').children) x.setAttribute('aria-selected', x.dataset.st === S.svTab);
-  $('svc').innerHTML = `<p class="svnote">${ART}<br>손젤 할 때 제거가 필요하면 제거 메뉴도 같이 골라주세요.</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span class="sv-b"><span class="sv-r"><span class="nm">[${CATS[s[1]]}] ${s[2]}</span><span class="pr">${won(s[4])}</span></span><span class="ds">${s[6]} · ${s[3]}</span></span></button>`).join('');
+  $('svc').innerHTML = `<p class="svnote">${ART} 제거는 4번에서 골라주세요.</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span class="sv-b"><span class="sv-r"><span class="nm">[${CATS[s[1]]}] ${s[2]}</span><span class="pr">${won(s[4])}</span></span><span class="ds">${s[6]}${s[3] ? ' · ' + s[3] : ''}</span></span></button>`).join('');
 }
 $('svcTabs').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { S.svTab = b.dataset.st; drawSvc(); } };
 drawSvc();
@@ -135,7 +135,7 @@ function drawTimes() {
   if (!S.date) { $('times').innerHTML = '<p class="muted" style="grid-column:1/-1;margin:0">날짜를 먼저 골라주세요.</p>'; return; }
   if (S.time && !canStart(S.date, S.time)) { S.time = null; timeReset = true; }
   $('times').innerHTML = TIMES.map(t => `<button data-time="${t}" aria-pressed="${S.time === t}" ${canStart(S.date, t) ? '' : `disabled aria-label="${t} 예약 불가"`}>${t}</button>`).join('') +
-    (timeReset ? `<p class="err" style="grid-column:1/-1;margin:4px 0 0">시술이 길어져서 그 시간은 안 돼요. 다시 골라주세요.</p>` : '') + `<p class="muted" style="grid-column:1/-1;margin:6px 0 0">${mins() ? `약 ${durTxt(mins())} 걸려요. ` : ''}손톱 상태나 디자인에 따라 더 걸릴 수 있으니 여유 있게 잡아주세요.</p>`;
+    (timeReset ? `<p class="err" style="grid-column:1/-1;margin:4px 0 0">시술이 길어져서 그 시간은 안 돼요. 다시 골라주세요.</p>` : '') + `<p class="muted" style="grid-column:1/-1;margin:6px 0 0">${mins() ? `약 ${durTxt(mins())} · ` : ''}상태에 따라 더 걸릴 수 있어요.</p>`;
 }
 $('prev').onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; } drawCal(); };
 $('next').onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } drawCal(); };
@@ -202,7 +202,7 @@ const oops = (t = '잠시 뒤 다시 시도해 주세요.') => dlg('처리하지
 
 /* ---------- 예약금 결제창 ---------- */
 const dep = () => Math.max(0, Number(DEPOSIT?.amount) || 0);
-const DEP_POLICY = '예약을 안전하게 관리하려고 예약금 제도를 운영하고 있어요. 예약금은 시술 후 결제 금액에서 빼드려요. 전날이나 당일 변경·취소 시에는 예약금을 돌려드리지 않아요.';
+const DEP_POLICY = '예약금은 시술 금액에서 빼드려요. 전날·당일 변경·취소 시엔 돌려드리지 않아요.';
 const okLink = u => typeof u === 'string' && /^https:\/\//.test(u);
 function payBox(it, bid) {
   const total = it.total || 0, d = Math.min(dep(), total);
@@ -686,7 +686,7 @@ let me = null, accSubs = [];
 function drawAccount() {
   const html = me && !admin
     ? `<div class="acc on"><span><b>${esc(me.email || me.displayName || '연결된 계정')}</b>으로 연결됨<small>다른 기기에서도 같은 계정으로 보면 돼요.</small></span><button class="lnk" data-acc="out">연결 해제</button></div>`
-    : `<div class="acc"><span><b>계정 연결</b><small>휴대폰을 바꿔도 내 예약과 문의가 그대로 남아요.</small></span><span class="acc-b"><button class="btn sm" data-acc="google">구글로 연결</button><button class="btn sm" data-acc="email">이메일로 연결</button></span></div>`;
+    : `<div class="acc"><span><b>계정 연결</b><small>폰을 바꿔도 예약이 남아요.</small></span><span class="acc-b"><button class="btn sm" data-acc="google">구글로 연결</button><button class="btn sm" data-acc="email">이메일로 연결</button></span></div>`;
   for (const id of ['accMine', 'accAsk']) if ($(id)) $(id).innerHTML = admin ? '' : html;
 }
 document.addEventListener('click', async e => {

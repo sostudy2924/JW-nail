@@ -337,6 +337,7 @@ footer .logo{font-size:36px;display:block}
 </style>
 <section class="card" id="ask" hidden>
   <h2>문의하기</h2>
+  <div id="askAdm" class="ask-adm" hidden></div>
   <div id="accAsk"></div>
   <div class="ask-form">
     <label class="f" for="qNm">이름</label><input class="t" id="qNm" maxlength="20" autocomplete="name">
@@ -558,7 +559,13 @@ body[data-page=book] .bar{box-shadow:0 -1px 0 var(--line)}
 .amemo{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:14px}
 .amemo b{display:block;font-size:13px;color:var(--sub);font-weight:600}
 .amemo span{display:block}.amemo-n{white-space:pre-wrap;color:var(--sub)}
+
+/* 문의 답변 (관리자) */
+.ask-adm{margin:0 0 22px;padding:16px;border:1.5px solid var(--pk);border-radius:16px;background:var(--pk-bg)}
+.ask-adm h3{margin:0 0 12px;font-size:17px}
+.ask-adm h3 small{display:block;font-size:13px;font-weight:400;color:var(--sub);margin-top:2px}
+.ask-adm .qa textarea{width:100%;min-height:80px;margin-top:10px}
 </style>
-<script type="module" src="app.js?v=44"></script>
+<script type="module" src="app.js?v=45"></script>
 </body>
 </html>

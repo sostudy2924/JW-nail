@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=44';
+import * as CFG from './config.js?v=45';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -528,7 +528,35 @@ function admCal() {
   return h;
 }
 
+const admQCard = q => `<div class="qa"><div class="bk-h"><strong>${esc(q.name)} <span class="chip">${q.pub ? '공개' : '비공개'}</span></strong><span class="chip ${q.status === 'open' ? 'wait' : 'ok'}">${q.status === 'open' ? '답변 대기' : '답변 완료'}</span></div>
+      <p class="muted">${(c => /^[\d-]+$/.test(c) ? `<a class="tel" href="tel:${esc(c.replace(/\D/g, ''))}">${esc(c)}</a>` : esc(c))(q.contact || inqCt.get(q.qid) || '연락처 안 남김')}${q.bid ? (b => b ? ` · 예약: ${fmtD(b.date)} ${esc(b.time)} ${esc(b.name)}님` : ' · 예약 관련')(all.find(x => x.bid === q.bid)) : ''} · ${new Date(q.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+      <p class="q">${esc(q.text)}</p>
+      <textarea data-rep="${esc(q.qid)}" maxlength="1000" placeholder="답변을 적어주세요">${esc(q.reply || '')}</textarea>
+      <div class="acts"><button class="btn sm main" data-reply="${esc(q.qid)}">${q.reply ? '답변 수정' : '답변 보내기'}</button><button class="btn sm" data-qpub="${esc(q.qid)}">${q.pub ? '비공개로 바꾸기' : '공개로 바꾸기'}</button><button class="btn sm danger" data-qdel="${esc(q.qid)}">삭제</button></div></div>`;
+// 다시 그릴 때 쓰던 답변이 지워지지 않게
+function keepTyping(box, fn) {
+  const typed = {}; let foc = null;
+  for (const t of box.querySelectorAll('textarea[data-rep]')) { typed[t.dataset.rep] = t.value; if (t === document.activeElement) foc = t.dataset.rep; }
+  fn();
+  for (const t of box.querySelectorAll('textarea[data-rep]')) if (t.dataset.rep in typed) { t.value = typed[t.dataset.rep]; if (foc === t.dataset.rep) t.focus(); }
+}
+function drawAskAdm() {
+  const box = $('askAdm'); box.hidden = !admin; if (!admin) { box.innerHTML = ''; return; }
+  const l = [...inq].sort((a, b) => (b.status === 'open') - (a.status === 'open') || (b.at || 0) - (a.at || 0));
+  keepTyping(box, () => { box.innerHTML = `<h3>문의 답변 <small>관리자만 보여요 · 답변 대기 ${inq.filter(q => q.status === 'open').length}건</small></h3>` + (l.length ? l.map(admQCard).join('') : '<p class="empty">아직 들어온 문의가 없어요.</p>'); });
+}
+async function qAct(b) {
+  const d = b.dataset;
+  if (d.qpub) { const q = inq.find(x => x.qid === d.qpub); await updateDoc(doc(db, 'inquiries', q.qid), { pub: !q.pub }); }
+  else if (d.reply) { const ta = b.closest('.qa').querySelector('textarea[data-rep]'); const v = ta.value.trim(); if (!v) { ta.focus(); return true; } b.disabled = true; await updateDoc(doc(db, 'inquiries', d.reply), { reply: v, replyAt: Date.now(), status: 'answered' }); }
+  else if (d.qdel) { const id = d.qdel; dlg('문의를 삭제할까요?', '<p>삭제하면 되돌릴 수 없어요.</p>', [{ t: '그만두기' }, { t: '삭제하기', cls: 'main', fn: () => Promise.all([deleteDoc(doc(db, 'inquiries', id)), deleteDoc(doc(db, 'inqContact', id)).catch(() => { })]).catch(() => oops()) }]); }
+  else return false;
+  return true;
+}
+$('askAdm').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; try { await qAct(b); } catch { oops('답변을 저장하지 못했어요. 관리자로 로그인했는지 확인해 주세요.'); } });
+
 function drawAdmin() {
+  drawAskAdm();
   if (!admin) return;
   const up = all.filter(i => active(i) && !isPast(i)).sort(byTime);
   const wk = new Date(today); wk.setDate(wk.getDate() + 7); const wkK = kd(wk);
@@ -562,11 +590,7 @@ function drawAdmin() {
   else if (admTab === 'ask') {
     const l = [...inq].sort((a, b) => (a.status === 'open') - (b.status === 'open') || 0).sort((a, b) => (b.status === 'open') - (a.status === 'open') || (b.at || 0) - (a.at || 0));
     syncNotifyBtns();
-    L.innerHTML = `<p class="muted">답변 대기 ${inq.filter(q => q.status === 'open').length}건 · 전체 ${inq.length}건</p>` + (l.length ? l.map(q => `<div class="qa"><div class="bk-h"><strong>${esc(q.name)} <span class="chip">${q.pub ? '공개' : '비공개'}</span></strong><span class="chip ${q.status === 'open' ? 'wait' : 'ok'}">${q.status === 'open' ? '답변 대기' : '답변 완료'}</span></div>
-      <p class="muted">${(c => /^[\d-]+$/.test(c) ? `<a class="tel" href="tel:${esc(c.replace(/\D/g, ''))}">${esc(c)}</a>` : esc(c))(q.contact || inqCt.get(q.qid) || '연락처 안 남김')}${q.bid ? (b => b ? ` · 예약: ${fmtD(b.date)} ${esc(b.time)} ${esc(b.name)}님` : ' · 예약 관련')(all.find(x => x.bid === q.bid)) : ''} · ${new Date(q.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
-      <p class="q">${esc(q.text)}</p>
-      <textarea id="rep-${esc(q.qid)}" maxlength="1000" placeholder="답변을 적어주세요">${esc(q.reply || '')}</textarea>
-      <div class="acts"><button class="btn sm main" data-reply="${esc(q.qid)}">${q.reply ? '답변 수정' : '답변 보내기'}</button><button class="btn sm" data-qpub="${esc(q.qid)}">${q.pub ? '비공개로 바꾸기' : '공개로 바꾸기'}</button><button class="btn sm danger" data-qdel="${esc(q.qid)}">삭제</button></div></div>`).join('') : '<p class="empty">아직 들어온 문의가 없어요.</p>');
+    keepTyping(L, () => { L.innerHTML = `<p class="muted">답변 대기 ${inq.filter(q => q.status === 'open').length}건 · 전체 ${inq.length}건</p>` + (l.length ? l.map(admQCard).join('') : '<p class="empty">아직 들어온 문의가 없어요.</p>'); });
   }
   else {
     const { y, m } = admView; const first = new Date(y, m, 1); const n = new Date(y, m + 1, 0).getDate();
@@ -632,9 +656,7 @@ $('admBody').addEventListener('click', async e => {
       $('blPh').value = $('blNm').value = $('blWhy').value = '';
     }
     else if (b.dataset.notify) { await askNotify(); }
-    else if (b.dataset.qpub) { const q = inq.find(x => x.qid === b.dataset.qpub); await updateDoc(doc(db, 'inquiries', q.qid), { pub: !q.pub }); }
-    else if (b.dataset.reply) { const v = $('rep-' + b.dataset.reply).value.trim(); if (!v) return; await updateDoc(doc(db, 'inquiries', b.dataset.reply), { reply: v, replyAt: Date.now(), status: 'answered' }); }
-    else if (b.dataset.qdel) { const id = b.dataset.qdel; dlg('문의를 삭제할까요?', '<p>삭제하면 되돌릴 수 없어요.</p>', [{ t: '그만두기' }, { t: '삭제하기', cls: 'main', fn: () => Promise.all([deleteDoc(doc(db, 'inquiries', id)), deleteDoc(doc(db, 'inqContact', id)).catch(() => { })]).catch(() => oops()) }]); }
+    else if (await qAct(b)) { }
     else if (b.dataset.wd) { const w = +b.dataset.wd; offWd.has(w) ? offWd.delete(w) : offWd.add(w); drawAdmin(); }
     else if (b.dataset.osel) { const k = b.dataset.osel; offSel.has(k) ? offSel.delete(k) : offSel.add(k); drawAdmin(); }
     else if (b.id === 'offSelClear') { offSel.clear(); drawAdmin(); }
@@ -676,7 +698,7 @@ function startAdmin() {
 }
 function stopAdmin() {
   admin = false; admSubs.forEach(f => f()); admSubs = []; all = []; bl = new Map();
-  $('adminTab').hidden = true; $('admTools').innerHTML = $('admList').innerHTML = ''; admLast = ''; inq = []; $('admBadge').hidden = true; if (authReady && location.hash === '#admin') location.hash = 'menu'; onScroll();
+  drawAskAdm(); $('adminTab').hidden = true; $('admTools').innerHTML = $('admList').innerHTML = ''; admLast = ''; inq = []; $('admBadge').hidden = true; if (authReady && location.hash === '#admin') location.hash = 'menu'; onScroll();
 }
 function login(err = '') {
   dlg('예약 관리', `<label class="f" for="pwIn">관리 비밀번호</label><input class="t" type="password" id="pwIn" autocomplete="current-password">${err ? `<p class="err">${err}</p>` : ''}<p><button class="adm-link" id="pwReset" style="padding:8px 0">비밀번호를 잊었어요</button></p>`,

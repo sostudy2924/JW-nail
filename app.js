@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=14';
+import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=16';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,7 +34,7 @@ const name = (arr, id) => (arr.find(x => x[0] === id) || [])[1] || '';
 
 const S = { sv: { 네일: null, 페디: null }, svTab: '네일', loc: null, date: null, time: null, q: {}, photos: [] };
 let db = null, auth = null, ready = false, busy = false, admin = false;
-let slots = new Set(), closed = new Set(), mine = new Map(), all = [], bl = new Map(), admTab = 'up', admSubs = [];
+let slots = new Set(), closed = new Set(), mine = new Map(), all = [], bl = new Map(), admTab = 'cal', admSubs = [];
 
 const today = new Date(); today.setHours(0, 0, 0, 0);
 const tKey = kd(today);
@@ -310,38 +310,126 @@ $('findBtn').onclick = async () => {
 };
 
 /* ---------- admin ---------- */
+let admLast = '', admDay = tKey, admQ = '', admF = 'all';
+const offSel = new Set(), offWd = new Set();
+const admView = { y: today.getFullYear(), m: today.getMonth() };
+const fmtPh = k => /^\d{11}$/.test(k || '') ? `${k.slice(0, 3)}-${k.slice(3, 7)}-${k.slice(7)}` : (k || '');
+const active = i => i.status === 'pending' || i.status === 'booked';
+const byTime = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
+const mm = i => i.mins || 60;
+function admCard(i, showDate) {
+  const isBl = bl.has(i.phoneKey);
+  return `<div class="bk" id="bk-${esc(i.bid)}"><div class="bk-h"><strong>${showDate ? fmtD(i.date) + ' ' : ''}${esc(i.time)} · ${esc(i.name)}</strong>${chip(i)}</div>
+    <p><a class="tel" href="tel:${esc(i.phoneKey)}">${esc(fmtPh(i.phoneKey) || i.phone)}</a> <button class="lnk" data-copy="${esc(i.phoneKey)}">번호 복사</button>${isBl ? ' · <span class="tag">블랙리스트</span>' : ''}</p>
+    <p>${detail(i)}</p><p class="muted">약 ${durTxt(mm(i))} · <b style="color:var(--ink)">${won(i.total)}</b>${i.deposit ? ` (예약금 ${won(i.deposit)})` : ''}</p>
+    ${i.design ? `<p class="memo">${esc(i.design)}</p>` : ''}
+    <div class="acts">${i.status === 'pending' && !isPast(i) ? `<button class="btn sm main" data-paid="${esc(i.bid)}">${i.deposit ? `입금 확인 (${won(i.deposit)})` : '예약 확정'}</button>` : ''}
+    ${i.photoCount ? `<button class="btn sm" data-photos="${esc(i.bid)}">사진 ${Number(i.photoCount)}장</button>` : ''}
+    ${active(i) && !isPast(i) ? `<button class="btn sm danger" data-acancel="${esc(i.bid)}">예약 취소</button>` : ''}
+    <button class="btn sm" data-bl="${esc(i.phoneKey)}" data-blname="${esc(i.name)}">${isBl ? '블랙리스트 해제' : '블랙리스트'}</button></div></div>`;
+}
+const grouped = list => { let last = '', h = ''; for (const i of list) { if (i.date !== last) { h += `<p class="day">${i.date === tKey ? '오늘 · ' : ''}${fmtD(i.date)}</p>`; last = i.date; } h += admCard(i); } return h; };
+
+function admTools() {
+  const t = $('admTools');
+  if (admTab === 'cal') t.innerHTML = `<div class="cal-h"><button id="admPrev" aria-label="이전 달">‹</button><strong id="admCalT"></strong><button id="admNext" aria-label="다음 달">›</button></div>`;
+  else if (admTab === 'all') t.innerHTML = `<input class="t" id="admQ" placeholder="이름이나 전화번호로 찾기" value="${esc(admQ)}" aria-label="예약 검색">
+    <div class="adm-tabs sm" id="admF">${[['all', '전체'], ['pending', '입금 대기'], ['booked', '예약 확정'], ['cancelled', '취소'], ['past', '지난 예약']].map(([k, v]) => `<button data-af="${k}" aria-pressed="${admF === k}">${v}</button>`).join('')}</div>`;
+  else if (admTab === 'bl') t.innerHTML = `<details class="bl-add"><summary>번호로 직접 추가</summary>
+    <label class="f" for="blPh">전화번호</label><input class="t" id="blPh" inputmode="tel" placeholder="010-0000-0000">
+    <label class="f" for="blNm">이름 (선택)</label><input class="t" id="blNm" maxlength="20">
+    <label class="f" for="blWhy">사유 (선택)</label><input class="t" id="blWhy" maxlength="100" placeholder="예: 연락 없이 노쇼">
+    <button class="btn main" id="blAdd" style="margin-top:12px;width:100%">블랙리스트에 추가</button></details>`;
+  else if (admTab === 'off') t.innerHTML = `<div class="off-wd"><h3>요일로 한 번에</h3>
+    <div class="adm-tabs sm" id="offWd">${[...WD].map((w, i) => `<button data-wd="${i}" aria-pressed="${offWd.has(i)}">${w}</button>`).join('')}</div>
+    <div class="inl"><select class="t" id="offMon" aria-label="기간"><option value="1">앞으로 1개월</option><option value="3" selected>앞으로 3개월</option><option value="6">앞으로 6개월</option><option value="12">앞으로 1년</option></select><button class="btn main" id="offWdAdd">휴무로 지정</button></div></div>
+    <h3 class="off-h">달력에서 골라서</h3><p class="muted" style="margin:0 0 8px">날짜를 여러 개 누른 다음 아래 버튼을 눌러요.</p>
+    <div class="cal-h"><button id="admPrev" aria-label="이전 달">‹</button><strong id="admCalT"></strong><button id="admNext" aria-label="다음 달">›</button></div>`;
+  else t.innerHTML = '';
+}
+
+function admCal() {
+  const { y, m } = admView; const first = new Date(y, m, 1); const n = new Date(y, m + 1, 0).getDate();
+  $('admCalT').textContent = `${y}년 ${m + 1}월`;
+  const act = all.filter(active);
+  let h = '<div class="acal">' + [...WD].map(w => `<span class="wd">${w}</span>`).join('') + '<span></span>'.repeat(first.getDay());
+  for (let d = 1; d <= n; d++) {
+    const k = kd(new Date(y, m, d)); const c = act.filter(i => i.date === k); const pend = c.some(i => i.status === 'pending');
+    h += `<button data-aday="${k}" aria-pressed="${admDay === k}" class="${k === tKey ? 'today' : ''}${closed.has(k) ? ' off' : ''}"><span>${d}</span>${c.length ? `<i class="${pend ? 'p' : ''}">${c.length}</i>` : closed.has(k) ? '<i class="o">휴무</i>' : ''}</button>`;
+  }
+  h += '</div><p class="legend"><span><i class="dot"></i>예약 확정</span><span><i class="dot p"></i>입금 대기 있음</span></p>';
+  // 하루 시간표
+  const day = act.filter(i => i.date === admDay).sort(byTime);
+  const cover = new Map(); for (const i of day) for (const x of (i.slots || [i.slot])) cover.set(x, i);
+  h += `<h3 class="tl-h">${fmtD(admDay)}${closed.has(admDay) ? ' · 휴무' : ''} <span>예약 ${day.length}건</span></h3><div class="tl">`;
+  for (const t of TIMES) {
+    const i = cover.get(slotId(admDay, t));
+    if (!i) h += `<div class="tl-r"><span class="tl-t">${t}</span><span class="tl-e">비어 있음</span></div>`;
+    else if (i.time === t) h += `<div class="tl-r"><span class="tl-t">${t}</span><button class="tl-b ${i.status}" data-open="${esc(i.bid)}"><b>${esc(i.name)}</b> · ${esc(svcList(i) || '제거')}<small>약 ${durTxt(mm(i))} · ${i.status === 'pending' ? '입금 대기' : '예약 확정'}</small></button></div>`;
+    else h += `<div class="tl-r"><span class="tl-t">${t}</span><span class="tl-c">↳ ${esc(i.name)}님 시술 이어짐</span></div>`;
+  }
+  h += '</div>' + (day.length ? `<div id="admDayCards">${day.map(i => admCard(i)).join('')}</div>` : '');
+  return h;
+}
+
 function drawAdmin() {
   if (!admin) return;
-  const up = all.filter(i => i.status !== 'cancelled' && !isPast(i)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const up = all.filter(i => active(i) && !isPast(i)).sort(byTime);
   const wk = new Date(today); wk.setDate(wk.getDate() + 7); const wkK = kd(wk);
-  $('stat').innerHTML = `<div><b>${up.filter(i => i.date <= wkK).length}</b>7일 안 예약</div><div><b>${up.length}</b>다가오는 예약</div><div><b>${up.filter(i => i.status === 'pending').length}</b>입금 대기</div><div><b>${bl.size}</b>블랙리스트</div>`;
-  for (const b of document.querySelectorAll('[data-at]')) b.setAttribute('aria-pressed', b.dataset.at === admTab);
-  const body = $('admBody');
-  const card = i => {
-    const isBl = bl.has(i.phoneKey);
-    return `<div class="bk"><div class="bk-h"><strong>${esc(i.time)} · ${esc(i.name)}</strong>${chip(i)}</div>
-    <p>${esc(i.phone)}${isBl ? ' · <span class="tag">블랙리스트</span>' : ''}</p><p>${detail(i)} · <b>${won(i.total)}</b></p>
-    ${i.design ? `<p class="muted">${esc(i.design)}</p>` : ''}
-    <div class="acts">${i.photoCount ? `<button class="btn sm" data-photos="${esc(i.bid)}">사진 ${Number(i.photoCount)}장 보기</button>` : ''}
-    ${i.status === 'pending' && !isPast(i) ? `<button class="btn sm main" data-paid="${esc(i.bid)}">${i.deposit ? `입금 확인 (${won(i.deposit)})` : '예약 확정'}</button>` : ''}
-    ${i.status !== 'cancelled' && !isPast(i) ? `<button class="btn sm danger" data-acancel="${esc(i.bid)}">예약 취소</button>` : ''}
-    <button class="btn sm" data-bl="${esc(i.phoneKey)}" data-blname="${esc(i.name)}">${isBl ? '블랙리스트 해제' : '블랙리스트 추가'}</button></div></div>`;
-  };
-  const grouped = list => { let last = '', h = ''; for (const i of list) { if (i.date !== last) { h += `<p class="day">${fmtD(i.date)}</p>`; last = i.date; } h += card(i); } return h; };
-  if (admTab === 'up') body.innerHTML = up.length ? grouped(up) : '<p class="empty">다가오는 예약이 없어요.</p>';
-  else if (admTab === 'all') { const l = [...all].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)); body.innerHTML = l.length ? grouped(l) : '<p class="empty">예약 기록이 없어요.</p>'; }
-  else if (admTab === 'bl') body.innerHTML = bl.size ? [...bl].map(([k, v]) => `<div class="bk"><div class="bk-h"><strong>${esc(v.name || '이름 없음')} · ${esc(k)}</strong><button class="btn sm" data-bl="${esc(k)}">해제</button></div></div>`).join('') : '<p class="empty">블랙리스트에 등록된 번호가 없어요. 예약 목록에서 추가할 수 있어요.</p>';
+  const pend = up.filter(i => i.status === 'pending').length;
+  $('stat').innerHTML = `<div><b>${up.filter(i => i.date === tKey).length}</b>오늘</div><div><b>${up.filter(i => i.date <= wkK).length}</b>7일 안</div><div class="${pend ? 'hot' : ''}"><b>${pend}</b>입금 대기</div><div><b>${bl.size}</b>블랙리스트</div>`;
+  for (const b of $('admTabs').querySelectorAll('[data-at]')) b.setAttribute('aria-pressed', b.dataset.at === admTab);
+  if (admLast !== admTab) { admTools(); admLast = admTab; }
+  const L = $('admList');
+  if (admTab === 'cal') L.innerHTML = admCal();
+  else if (admTab === 'up') L.innerHTML = up.length ? (pend ? `<p class="hint">입금 대기 ${pend}건이 있어요. 입금을 확인하면 <b>입금 확인</b>을 눌러주세요.</p>` : '') + grouped(up) : '<p class="empty">다가오는 예약이 없어요.</p>';
+  else if (admTab === 'all') {
+    const q = admQ.trim(), qd = q.replace(/\D/g, '');
+    const l = all.filter(i => (!q || (i.name || '').includes(q) || (qd && (i.phoneKey || '').includes(qd)))
+      && (admF === 'all' || (admF === 'past' ? isPast(i) && i.status !== 'cancelled' : admF === 'cancelled' ? i.status === 'cancelled' : i.status === admF && !isPast(i))))
+      .sort((a, b) => byTime(b, a));
+    for (const b of $('admTools').querySelectorAll('[data-af]')) b.setAttribute('aria-pressed', b.dataset.af === admF);
+    L.innerHTML = `<p class="muted">${l.length}건</p>` + (l.length ? grouped(l) : '<p class="empty">조건에 맞는 예약이 없어요.</p>');
+  }
+  else if (admTab === 'bl') {
+    const rows = [...bl].sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).map(([k, v]) => {
+      const h = all.filter(i => i.phoneKey === k), c = h.filter(i => i.status === 'cancelled').length;
+      return `<div class="bk"><div class="bk-h"><strong>${esc(v.name || '이름 없음')}</strong><span class="muted">${v.at ? new Date(v.at).toLocaleDateString('ko-KR') + ' 등록' : ''}</span></div>
+        <p><a class="tel" href="tel:${esc(k)}">${esc(fmtPh(k))}</a></p>${v.why ? `<p class="memo">${esc(v.why)}</p>` : ''}
+        <p class="muted">예약 ${h.length}회 · 취소 ${c}회</p>
+        <div class="acts">${h.length ? `<button class="btn sm" data-blhist="${esc(k)}">예약 기록 보기</button>` : ''}<button class="btn sm" data-bl="${esc(k)}">해제</button></div></div>`;
+    });
+    L.innerHTML = `<p class="muted">${bl.size}명 · 블랙리스트 번호로는 새 예약이 저장되지 않아요.</p>` + (rows.join('') || '<p class="empty">등록된 번호가 없어요. 예약 카드의 <b>블랙리스트</b> 버튼이나 위의 직접 추가로 등록할 수 있어요.</p>');
+  }
   else {
-    const list = [...closed].filter(k => k >= tKey).sort();
-    body.innerHTML = `<div class="inl"><input class="t" type="date" id="offIn" min="${tKey}" max="${mKey}" aria-label="휴무일 날짜"><button class="btn" id="offAdd">휴무 추가</button></div><p class="muted">휴무일은 달력에서 예약할 수 없게 막혀요.</p>` +
-      (list.length ? list.map(k => `<div class="bk"><div class="bk-h"><strong>${fmtD(k)}</strong><button class="btn sm" data-off="${k}">해제</button></div></div>`).join('') : '<p class="empty">지정한 휴무일이 없어요.</p>');
+    const { y, m } = admView; const first = new Date(y, m, 1); const n = new Date(y, m + 1, 0).getDate();
+    $('admCalT').textContent = `${y}년 ${m + 1}월`;
+    for (const b of $('admTools').querySelectorAll('[data-wd]')) b.setAttribute('aria-pressed', offWd.has(+b.dataset.wd));
+    const act = all.filter(active);
+    let h = '<div class="acal">' + [...WD].map(w => `<span class="wd">${w}</span>`).join('') + '<span></span>'.repeat(first.getDay());
+    for (let d = 1; d <= n; d++) {
+      const k = kd(new Date(y, m, d)); const past = k <= tKey; const c = act.filter(i => i.date === k).length;
+      h += `<button data-osel="${k}" aria-pressed="${offSel.has(k)}" ${past ? 'disabled' : ''} class="${closed.has(k) ? 'off' : ''}"><span>${d}</span>${closed.has(k) ? '<i class="o">휴무</i>' : c ? `<i>${c}</i>` : ''}</button>`;
+    }
+    const sel = [...offSel].sort(), addN = sel.filter(k => !closed.has(k)).length, delN = sel.filter(k => closed.has(k)).length;
+    h += `</div><div class="off-acts"><button class="btn main" id="offSelAdd" ${addN ? '' : 'disabled'}>휴무로 지정${addN ? ` (${addN}일)` : ''}</button><button class="btn" id="offSelDel" ${delN ? '' : 'disabled'}>휴무 해제${delN ? ` (${delN}일)` : ''}</button>${sel.length ? '<button class="lnk" id="offSelClear">선택 비우기</button>' : ''}</div>`;
+    const list = [...closed].filter(k => k > tKey).sort();
+    h += `<h3 class="off-h">지정된 휴무일 <span class="muted">${list.length}일</span></h3>` + (list.length ? `<div class="off-list">${list.map(k => `<span>${fmtD(k)}<button data-off="${k}" aria-label="${fmtD(k)} 휴무 해제">✕</button></span>`).join('')}</div>` : '<p class="empty">지정한 휴무일이 없어요.</p>');
+    h += '<p class="muted">휴무일은 손님 달력에서 예약할 수 없게 막혀요. 이미 잡힌 예약은 그대로 남으니 따로 확인해 주세요.</p>';
+    L.innerHTML = h;
   }
 }
 $('admTabs').onclick = e => { const b = e.target.closest('[data-at]'); if (b) { admTab = b.dataset.at; drawAdmin(); } };
+$('admBody').addEventListener('input', e => { if (e.target.id === 'admQ') { admQ = e.target.value; drawAdmin(); } });
 $('admBody').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   try {
-    if (b.dataset.paid) await updateDoc(doc(db, 'bookings', b.dataset.paid), { status: 'booked', paidAt: Date.now() });
+    if (b.id === 'admPrev' || b.id === 'admNext') { admView.m += b.id === 'admPrev' ? -1 : 1; if (admView.m < 0) { admView.m = 11; admView.y--; } if (admView.m > 11) { admView.m = 0; admView.y++; } drawAdmin(); }
+    else if (b.dataset.aday) { admDay = b.dataset.aday; drawAdmin(); }
+    else if (b.dataset.open) { $('bk-' + b.dataset.open)?.scrollIntoView({ block: 'center' }); }
+    else if (b.dataset.af) { admF = b.dataset.af; drawAdmin(); }
+    else if (b.dataset.blhist) { admTab = 'all'; admQ = b.dataset.blhist; admF = 'all'; drawAdmin(); }
+    else if (b.dataset.paid) await updateDoc(doc(db, 'bookings', b.dataset.paid), { status: 'booked', paidAt: Date.now() });
     else if (b.dataset.acancel) { const it = all.find(x => x.bid === b.dataset.acancel); cancel(it.bid, it, true); }
     else if (b.dataset.photos) {
       const s = await getDocs(query(collection(db, 'photos'), where('bid', '==', b.dataset.photos)));
@@ -350,10 +438,32 @@ $('admBody').addEventListener('click', async e => {
     }
     else if (b.dataset.bl) {
       const k = b.dataset.bl;
-      if (bl.has(k)) await deleteDoc(doc(db, 'bl', k));
-      else dlg('블랙리스트에 추가할까요?', `<p>${esc(b.dataset.blname)}님(${esc(k)})은 앞으로 이 번호로 새 예약을 할 수 없어요. 이미 잡힌 예약은 따로 취소해 주세요.</p>`, [{ t: '그만두기' }, { t: '추가하기', cls: 'main', fn: () => setDoc(doc(db, 'bl', k), { name: b.dataset.blname || '', at: Date.now() }).catch(() => oops()) }]);
+      if (bl.has(k)) dlg('블랙리스트에서 뺄까요?', `<p>${esc(fmtPh(k))} 번호로 다시 예약할 수 있게 돼요.</p>`, [{ t: '그만두기' }, { t: '해제하기', cls: 'main', fn: () => deleteDoc(doc(db, 'bl', k)).catch(() => oops()) }]);
+      else dlg('블랙리스트에 추가할까요?', `<p>${esc(b.dataset.blname)}님(${esc(fmtPh(k))})은 앞으로 이 번호로 새 예약을 할 수 없어요. 이미 잡힌 예약은 따로 취소해 주세요.</p><label class="f" for="blWhyD">사유 (선택)</label><input class="t" id="blWhyD" maxlength="100" placeholder="예: 연락 없이 노쇼">`,
+        [{ t: '그만두기' }, { t: '추가하기', cls: 'main', fn: () => setDoc(doc(db, 'bl', k), { name: b.dataset.blname || '', why: $('blWhyD').value.trim(), at: Date.now() }).catch(() => oops()) }]);
     }
-    else if (b.id === 'offAdd') { const v = $('offIn').value; if (v && v > tKey && v <= mKey) await setDoc(doc(db, 'closed', v), { date: v }); }
+    else if (b.id === 'blAdd') {
+      const k = $('blPh').value.replace(/\D/g, '');
+      if (!/^01\d{8,9}$/.test(k)) return dlg('번호를 확인해 주세요', '<p>010-0000-0000 형식으로 적어주세요.</p>', [{ t: '확인', cls: 'main' }]);
+      await setDoc(doc(db, 'bl', k), { name: $('blNm').value.trim(), why: $('blWhy').value.trim(), at: Date.now() });
+      $('blPh').value = $('blNm').value = $('blWhy').value = '';
+    }
+    else if (b.dataset.wd) { const w = +b.dataset.wd; offWd.has(w) ? offWd.delete(w) : offWd.add(w); drawAdmin(); }
+    else if (b.dataset.osel) { const k = b.dataset.osel; offSel.has(k) ? offSel.delete(k) : offSel.add(k); drawAdmin(); }
+    else if (b.id === 'offSelClear') { offSel.clear(); drawAdmin(); }
+    else if (b.id === 'offSelAdd' || b.id === 'offSelDel') {
+      const add = b.id === 'offSelAdd'; const ks = [...offSel].filter(k => add ? !closed.has(k) : closed.has(k));
+      const bt = writeBatch(db); for (const k of ks) add ? bt.set(doc(db, 'closed', k), { date: k }) : bt.delete(doc(db, 'closed', k));
+      await bt.commit(); offSel.clear(); drawAdmin();
+    }
+    else if (b.id === 'offWdAdd') {
+      if (!offWd.size) return dlg('요일을 골라주세요', '<p>휴무로 지정할 요일을 먼저 눌러주세요.</p>', [{ t: '확인', cls: 'main' }]);
+      const end = new Date(today); end.setMonth(end.getMonth() + Number($('offMon').value)); if (end > maxD) end.setTime(maxD.getTime());
+      const ks = []; for (const d = new Date(today); d <= end; d.setDate(d.getDate() + 1)) { const k = kd(d); if (k > tKey && offWd.has(d.getDay()) && !closed.has(k)) ks.push(k); }
+      const booked = ks.filter(k => all.some(i => active(i) && i.date === k)).length;
+      dlg(`휴무일 ${ks.length}일을 지정할까요?`, `<p>${[...offWd].sort().map(i => WD[i] + '요일').join(', ')} · ${$('offMon').selectedOptions[0].text}</p>${booked ? `<p class="err">이 중 ${booked}일에는 이미 예약이 있어요. 예약은 그대로 남아요.</p>` : ''}`,
+        [{ t: '그만두기' }, { t: '지정하기', cls: 'main', fn: async () => { try { const bt = writeBatch(db); for (const k of ks) bt.set(doc(db, 'closed', k), { date: k }); await bt.commit(); offWd.clear(); drawAdmin(); } catch { oops(); } } }]);
+    }
     else if (b.dataset.off) await deleteDoc(doc(db, 'closed', b.dataset.off));
   } catch { oops(); }
 });

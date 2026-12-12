@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=23';
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import * as CFG from './config.js?v=24';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -232,7 +232,7 @@ async function submit() {
   busy = true; sync();
   const bid = newId(), sid = slotId(S.date, S.time), sl = slotsFor(S.date, S.time);
   const nm = $('nm').value.trim(), ph = $('ph').value.trim();
-  const item = { svc: Object.values(S.sv).filter(Boolean), loc: S.loc, locEtc: S.loc === 'etc' ? $('locEtc').value.trim().slice(0, 60) : '', q: { ...S.q }, date: S.date, time: S.time, slot: sid, slots: sl, mins: mins(), name: nm, phone: ph, phoneKey: ph.replace(/\D/g, ''), design: $('ds').value.trim(), photoCount: S.photos.length, total: calc().sum, deposit: Math.min(dep(), calc().sum), status: 'pending', at: Date.now() };
+  const item = { ...(me ? { uid: me.uid } : {}), svc: Object.values(S.sv).filter(Boolean), loc: S.loc, locEtc: S.loc === 'etc' ? $('locEtc').value.trim().slice(0, 60) : '', q: { ...S.q }, date: S.date, time: S.time, slot: sid, slots: sl, mins: mins(), name: nm, phone: ph, phoneKey: ph.replace(/\D/g, ''), design: $('ds').value.trim(), photoCount: S.photos.length, total: calc().sum, deposit: Math.min(dep(), calc().sum), status: 'pending', at: Date.now() };
   try {
     const b = writeBatch(db);
     b.set(doc(db, 'bookings', bid), item);
@@ -397,7 +397,7 @@ $('qSend').onclick = async () => {
   try {
     const pub = document.querySelector('input[name=qPub]:checked')?.value === 'pub';
     const bt = writeBatch(db);
-    bt.set(doc(db, 'inquiries', id), { name: nm, bid: /^[a-z0-9]{12}$/.test(bidv) ? bidv : '', text: tx, at: Date.now(), status: 'open', pub });
+    bt.set(doc(db, 'inquiries', id), { ...(me ? { uid: me.uid } : {}), name: nm, bid: /^[a-z0-9]{12}$/.test(bidv) ? bidv : '', text: tx, at: Date.now(), status: 'open', pub });
     if (ct) bt.set(doc(db, 'inqContact', id), { contact: ct });
     await bt.commit();
     lsSet(MYQ, [...lsGet(MYQ, '[]'), id].slice(-30)); watchQ(id);
@@ -645,6 +645,39 @@ document.addEventListener('click', e => {
 
 $('locEtc').addEventListener('input', () => { S.locEtc = $('locEtc').value.trim(); sync(); });
 
+/* ---------- 손님 계정 연결 (구글) ---------- */
+let me = null, accSubs = [];
+function drawAccount() {
+  const html = me && !admin
+    ? `<div class="acc on"><span><b>${esc(me.email || me.displayName || '연결된 계정')}</b>으로 연결됨<small>다른 기기에서 같은 계정으로 연결하면 예약과 문의가 그대로 보여요.</small></span><button class="lnk" data-acc="out">연결 해제</button></div>`
+    : `<div class="acc"><span><b>계정 연결</b><small>연결해두면 휴대폰을 바꾸거나 다른 기기에서 열어도 내 예약과 문의가 사라지지 않아요.</small></span><button class="btn sm" data-acc="google">구글로 연결</button></div>`;
+  for (const id of ['accMine', 'accAsk']) if ($(id)) $(id).innerHTML = admin ? '' : html;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-acc]'); if (!b || !auth) return;
+  if (b.dataset.acc === 'out') return dlg('계정 연결을 해제할까요?', '<p>이 기기에서만 해제돼요. 예약은 계정에 그대로 남아 있어서 다시 연결하면 보여요.</p>', [{ t: '그만두기' }, { t: '해제하기', cls: 'main', fn: () => signOut(auth) }]);
+  const pv = new GoogleAuthProvider(); pv.setCustomParameters({ prompt: 'select_account' });
+  try { await signInWithPopup(auth, pv); }
+  catch (x) {
+    const c = x?.code || '';
+    if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth, pv);
+    if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
+    dlg('계정을 연결하지 못했어요', `<p>${c === 'auth/unauthorized-domain' ? '가게 설정이 아직 끝나지 않았어요. 가게에 알려주세요.' : c === 'auth/operation-not-allowed' ? '구글 연결이 아직 켜져 있지 않아요. 가게에 알려주세요.' : '잠시 뒤 다시 시도해 주세요.'} <span class="muted">(${esc(c || '알 수 없음')})</span></p><p class="muted">카카오톡 안에서 열었다면 오른쪽 위 메뉴에서 <b>다른 브라우저로 열기</b>를 한 뒤 연결해 주세요.</p>`, [{ t: '확인', cls: 'main' }]);
+  }
+});
+async function onAccount(u) {
+  accSubs.forEach(f => f()); accSubs = [];
+  me = u && u.email !== ADMIN_EMAIL ? u : null;
+  drawAccount();
+  if (!me) return;
+  // 이 기기에서 한 예약·문의를 계정에 붙이기
+  for (const id of myIds()) { try { const s = await getDoc(doc(db, 'bookings', id)); if (s.exists() && !s.data().uid) await updateDoc(doc(db, 'bookings', id), { uid: me.uid }); } catch { } }
+  for (const id of lsGet(MYQ, '[]')) { try { const s = await getDoc(doc(db, 'inquiries', id)); if (s.exists() && !s.data().uid) await updateDoc(doc(db, 'inquiries', id), { uid: me.uid }); } catch { } }
+  // 계정에 있는 예약·문의 불러오기
+  accSubs.push(onSnapshot(query(collection(db, 'bookings'), where('uid', '==', me.uid)), s => { for (const d of s.docs) { addMy(d.id); if (!mine.has(d.id)) mine.set(d.id, d.data()); watchMine(d.id); } drawMine(); }, () => { }));
+  accSubs.push(onSnapshot(query(collection(db, 'inquiries'), where('uid', '==', me.uid)), s => { for (const d of s.docs) { lsSet(MYQ, [...new Set([...lsGet(MYQ, '[]'), d.id])].slice(-30)); watchQ(d.id); } }, () => { }));
+}
+
 /* ---------- tabs highlight ---------- */
 const tabs = [...document.querySelectorAll('#tabs a')];
 const PAGES = ['menu', 'book', 'mine', 'ask', 'admin', 'info'];
@@ -673,7 +706,7 @@ addEventListener('hashchange', onScroll);
 function gate(m) { $('gate').hidden = !m; $('gate').innerHTML = m || ''; }
 
 /* ---------- start ---------- */
-drawCal(); drawTimes(); drawPhotos(); drawMine(); sync(); onScroll();
+drawCal(); drawTimes(); drawPhotos(); drawMine(); sync(); onScroll(); drawAccount();
 
 if (firebaseConfig.apiKey.startsWith('여기')) {
   gate('<b>아직 연결 전이에요</b>config.js 에 Firebase 설정값을 넣으면 예약을 받을 수 있어요.');
@@ -687,7 +720,7 @@ if (firebaseConfig.apiKey.startsWith('여기')) {
     drawCal(); drawTimes(); sync();
   }, () => gate('<b>예약 정보를 불러오지 못했어요</b>잠시 뒤 새로고침해 주세요.'));
   onSnapshot(collection(db, 'closed'), s => { closed = new Set(s.docs.map(d => d.id)); drawCal(); drawAdmin(); }, () => { });
-  onAuthStateChanged(auth, u => { if (u && u.email === ADMIN_EMAIL) startAdmin(); else stopAdmin(); authReady = true; onScroll(); });
+  onAuthStateChanged(auth, u => { if (u && u.email === ADMIN_EMAIL) startAdmin(); else stopAdmin(); authReady = true; onScroll(); onAccount(u); });
   loadMine(); watchPub();
   for (const id of lsGet(MYQ, '[]')) watchQ(id);
   syncNotifyBtns();

@@ -42,6 +42,10 @@ span.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 6px}
 .pq-h{display:flex;gap:8px;align-items:center}
 .pq-t{font-size:15px;font-weight:600}
 .pq-body{padding:4px 0 14px;border-bottom:1px solid var(--line)}
+.acc{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;margin:0 0 16px;border:1px solid var(--line);border-radius:12px}
+.acc.on{background:var(--bg)}
+.acc small{display:block;color:var(--sub);font-size:13px;margin-top:2px;font-weight:400}
+.acc .btn{flex:none}
 </style>
 </head>
 <body>
@@ -242,8 +246,9 @@ textarea{min-height:96px;resize:vertical}
 </style>
 <section class="card" id="mine">
   <h2>내 예약</h2>
+  <div id="accMine"></div>
   <div class="inl"><input class="t" id="findIn" placeholder="예약번호로 찾기" autocomplete="off" aria-label="예약번호"><button class="btn" id="findBtn">찾기</button></div>
-  <p class="muted" style="margin:0 0 8px">이 기기에서 한 예약은 자동으로 보여요. 다른 기기라면 예약번호를 넣어주세요.</p>
+  <p class="muted" style="margin:0 0 8px">이 기기에서 한 예약은 자동으로 보여요. 계정을 연결하지 않았다면 다른 기기에서는 예약번호로 찾아주세요.</p>
   <div id="mineList"><p class="empty">불러오는 중이에요…</p></div>
 </section>
 
@@ -329,6 +334,7 @@ footer .logo{font-size:36px;display:block}
 <section class="card" id="ask" hidden>
   <h2>문의하기</h2>
   <p class="muted" style="margin-top:-8px">예약 전 궁금한 점이나 디자인 상담을 남겨주세요. 답변이 오면 이 화면에서 확인할 수 있어요.</p>
+  <div id="accAsk"></div>
   <div class="ask-form">
     <label class="f" for="qNm">이름</label><input class="t" id="qNm" maxlength="20" autocomplete="name">
     <label class="f" for="qCt">연락처 <span>(선택 · 문자로도 답변받고 싶으면)</span></label><input class="t" id="qCt" maxlength="40" inputmode="tel" placeholder="010-0000-0000">
@@ -387,6 +393,6 @@ footer .logo{font-size:36px;display:block}
 </div></div>
 
 </div>
-<script type="module" src="app.js?v=23"></script>
+<script type="module" src="app.js?v=24"></script>
 </body>
 </html>

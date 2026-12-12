@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=8';
+import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=9';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -103,6 +103,7 @@ const mins = (st = S) => Object.values(st.sv).filter(Boolean).reduce((m, id) => 
 const needSlots = () => Math.max(1, Math.ceil(mins() / 60));
 const slotsFor = (d, t, n = needSlots()) => { const i = TIMES.indexOf(t); if (i < 0 || i + n > TIMES.length) return null; return TIMES.slice(i, i + n).map(x => slotId(d, x)); };
 const canStart = (d, t) => { const l = slotsFor(d, t); return !!l && l.every(id => !slots.has(id)); };
+let timeReset = false;
 const durTxt = m => m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`;
 function drawCal() {
   const { y, m } = view; const first = new Date(y, m, 1); const n = new Date(y, m + 1, 0).getDate();
@@ -122,9 +123,9 @@ function drawCal() {
 }
 function drawTimes() {
   if (!S.date) { $('times').innerHTML = '<p class="muted" style="grid-column:1/-1;margin:0">위에서 날짜를 먼저 골라주세요.</p>'; return; }
-  if (S.time && !canStart(S.date, S.time)) S.time = null;
+  if (S.time && !canStart(S.date, S.time)) { S.time = null; timeReset = true; }
   $('times').innerHTML = TIMES.map(t => `<button data-time="${t}" aria-pressed="${S.time === t}" ${canStart(S.date, t) ? '' : `disabled aria-label="${t} 예약 불가"`}>${t}</button>`).join('') +
-    (mins() ? `<p class="muted" style="grid-column:1/-1;margin:4px 0 0">고른 시술은 약 ${durTxt(mins())} 걸려요. 그만큼 이어서 비어 있는 시작 시간만 고를 수 있어요.</p>` : '');
+    (timeReset ? `<p class="err" style="grid-column:1/-1;margin:4px 0 0">고른 시술이 길어서 그 시간에는 못 해요. 시간을 다시 골라주세요.</p>` : '') + (mins() ? `<p class="muted" style="grid-column:1/-1;margin:4px 0 0">고른 시술은 약 ${durTxt(mins())} 걸려요. 그만큼 이어서 비어 있는 시작 시간만 고를 수 있어요.</p>` : '');
 }
 $('prev').onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; } drawCal(); };
 $('next').onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } drawCal(); };
@@ -168,7 +169,7 @@ function sync() {
   $('p-self').textContent = g ? '무료' : '+' + won(10000);
   const { items, sum } = calc();
   $('sumAmt').textContent = won(sum);
-  const miss = !S.date ? '날짜를 골라주세요' : !S.sv.네일 && !S.sv.페디 && !S.q.self && !S.q.other ? '시술 메뉴나 제거를 골라주세요' : !S.time ? '시간을 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : '';
+  const miss = !S.date ? '날짜를 골라주세요' : !S.time ? (timeReset ? '시간을 다시 골라주세요' : '시간을 골라주세요') : !S.sv.네일 && !S.sv.페디 && !S.q.self && !S.q.other ? '시술 메뉴나 제거를 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : '';
   $('sumTxt').textContent = miss || items.map(i => i[0]).join(' · ') + ` · ${fmtD(S.date)} ${S.time}`;
   $('go').disabled = !!miss || !ready || busy;
   $('go').textContent = busy ? '예약 중…' : '예약하기';
@@ -384,7 +385,7 @@ document.addEventListener('click', e => {
   else if (d.inc) S.q[d.inc] = Math.min(d.inc === 'cubic' ? 99 : 10, (S.q[d.inc] || 0) + 1);
   else if (d.dec) S.q[d.dec] = Math.max(0, (S.q[d.dec] || 0) - 1);
   else if (d.date) { S.date = d.date; S.time = null; drawCal(); drawTimes(); }
-  else if (d.time) { S.time = d.time; drawTimes(); }
+  else if (d.time) { S.time = d.time; timeReset = false; drawTimes(); }
   else if (d.rmph) { S.photos.splice(+d.rmph, 1); drawPhotos(); }
   else if (d.cancel) { cancel(d.cancel, mine.get(d.cancel), false); return; }
   else return;

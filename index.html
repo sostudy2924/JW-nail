@@ -168,10 +168,11 @@ textarea{min-height:96px;resize:vertical}
     <div class="cal" id="cal"></div>
     <div class="legend"><span>오늘부터 1년 뒤까지 예약할 수 있어요</span><span id="calNote"></span></div>
   </div>
-  <div class="step"><h3><span class="no">2</span>시술 메뉴 <span>네일 · 페디 각각 하나씩 고를 수 있어요</span></h3><div class="utabs" id="svcTabs" role="tablist" aria-label="시술 종류"><button role="tab" data-st="네일" aria-selected="true">네일</button><button role="tab" data-st="페디" aria-selected="false">페디</button></div><div id="svc"></div></div>
-  <div class="step"><h3><span class="no">3</span>제거 · 추가 메뉴 <span>선택 사항</span></h3><div id="opts"></div></div>
-  <div class="step"><h3><span class="no">4</span>시간</h3><div class="times" id="times"></div>
+  <div class="step"><h3><span class="no">2</span>시간</h3><p class="muted" style="margin:-6px 0 12px">시술을 고르면 걸리는 시간만큼 이어서 비어 있는지 다시 확인해요.</p>
+    <div class="times" id="times"></div>
     <p class="tnote"><b>손톱 상태나 디자인에 따라 시술시간이 달라질 수 있어요.</b> 손상이 심하거나 아트가 많으면 더 걸릴 수 있어서, 넉넉하게 시간을 비워두시면 좋아요.</p></div>
+  <div class="step"><h3><span class="no">3</span>시술 메뉴 <span>네일 · 페디 각각 하나씩 고를 수 있어요</span></h3><div class="utabs" id="svcTabs" role="tablist" aria-label="시술 종류"><button role="tab" data-st="네일" aria-selected="true">네일</button><button role="tab" data-st="페디" aria-selected="false">페디</button></div><div id="svc"></div></div>
+  <div class="step"><h3><span class="no">4</span>제거 · 추가 메뉴 <span>선택 사항</span></h3><div id="opts"></div></div>
   <div class="step"><h3><span class="no">5</span>방문 장소 <span>하나 선택</span></h3><div id="loc"></div></div>
   <div class="step">
     <h3><span class="no">6</span>예약자 정보</h3>
@@ -288,6 +289,6 @@ footer .logo{font-size:36px;display:block}
 </div></div>
 
 </div>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

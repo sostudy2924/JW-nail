@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=27';
+import * as CFG from './config.js?v=28';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -17,24 +17,32 @@ const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; return [...cr
 
 // [id, 분류, 이름, 설명, 가격, 젤 시술 여부, 시술시간]
 const SVC = [
-  ['h-care', '네일', '기본케어', '큐티클 관리 + 영양제', 15000, 0, '30분', 30],
-  ['h-one', '네일', '젤 원컬러', '기본 케어 + 젤 컬러 한 가지', 25000, 1, '1시간', 60],
-  ['h-mag', '네일', '자석젤', '자석으로 결을 살린 젤', 30000, 1, '1시간', 60],
-  ['h-grad', '네일', '그라데이션 · 프렌치', '그라데이션 또는 프렌치', 40000, 1, '2시간 정도', 120],
-  ['f-care', '페디', '기본케어', '큐티클 관리 + 영양제', 25000, 0, '30분', 30],
-  ['f-one', '페디', '젤 원컬러', '기본 케어 + 젤 컬러 한 가지', 35000, 1, '1시간', 60],
-  ['f-mag', '페디', '자석젤', '자석으로 결을 살린 젤', 40000, 1, '1시간', 60],
-  ['f-grad', '페디', '그라데이션 · 프렌치', '그라데이션 또는 프렌치', 50000, 1, '2시간 정도', 120]
+  ['h-care', '손관리', '기본케어', '손톱 길이·모양, 큐티클 정리 후 영양제까지 바르는 시술', 15000, 0, '30분', 30],
+  ['h-one', '손관리', '손젤 기본', '손케어 + 젤 네일 (1컬러)', 25000, 1, '1시간', 60],
+  ['h-mag', '손관리', '자석젤', '자석을 이용해 반짝임을 살린 젤 네일', 30000, 1, '1시간', 60],
+  ['h-grad', '손관리', '그라데이션 · 프렌치', '그라데이션 또는 프렌치', 40000, 1, '2시간 정도', 120],
+  ['f-care', '발관리', '기본케어', '발톱 길이·모양, 큐티클 정리 후 영양제까지 바르는 시술', 25000, 0, '30분', 30],
+  ['f-one', '발관리', '발젤 기본', '발케어 + 젤 (1컬러)', 35000, 1, '1시간', 60],
+  ['f-mag', '발관리', '자석젤', '자석을 이용해 반짝임을 살린 젤', 40000, 1, '1시간', 60],
+  ['f-grad', '발관리', '그라데이션 · 프렌치', '그라데이션 또는 프렌치', 50000, 1, '2시간 정도', 120]
 ];
+const CATS = { 손관리: '손', 발관리: '발', 네일: '손', 페디: '발' };
 const REMOVE_MIN = 30; // 제거 시간
-const svcName = id => { const s = SVC.find(x => x[0] === id); return s ? `[${s[1]}] ${s[2]}` : ''; };
+const svcName = id => { const s = SVC.find(x => x[0] === id); return s ? `[${CATS[s[1]]}] ${s[2]}` : ''; };
 const svcList = it => (Array.isArray(it.svc) ? it.svc : [it.svc]).map(svcName).filter(Boolean).join(' + ');
-const OPT = [['self', '자샵 제거', '젤 시술과 함께면 무료 · 제거만 10,000원 · 30분', 10000, 'tog'], ['other', '타샵 제거', '다른 샵 젤 제거 · 30분', 15000, 'tog'], ['cubic', '큐빅 · 파츠', '종류·개수에 따라 달라요', 3000, 'tog', '3,000원~'], ['wrap', '랩핑', '1개당', 5000, 'cnt'], ['ext', '연장', '1개당', 10000, 'cnt']];
+const OPT = [
+  ['self', '자샵 제거 (제거만)', '저희 샵에서 한 젤 제거만 · 30분', 10000, 'tog'],
+  ['selfg', '자샵 제거 (손젤과 함께)', '젤 시술과 같이 받으면 무료 · 30분', 0, 'tog', '무료'],
+  ['other', '타샵 제거', '다른 샵 젤 제거 · 30분 · 연장이나 파츠가 많으면 추가 요금이 생길 수 있어요', 15000, 'tog'],
+  ['cubic', '큐빅 · 파츠', '종류·개수에 따라 달라요', 3000, 'tog', '3,000원~'],
+  ['wrap', '랩핑', '찢어진 손톱을 보수하는 시술 · 1개당', 5000, 'cnt'],
+  ['ext', '연장', '짧은 손톱을 길어지게 하는 시술 · 1개당', 10000, 'cnt']
+];
 const LOC = [['ns-room', '논산 · 장소 대여', 'Nonsan / Rented Space', 8000], ['ns-home', '논산 · 집', 'Nonsan / Home', 4000], ['dj', '대전', 'Daejeon', 15000], ['etc', '기타', '목록에 없는 곳', null]];
-const TIMES = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
+const TIMES = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
 const name = (arr, id) => (arr.find(x => x[0] === id) || [])[1] || '';
 
-const S = { sv: { 네일: null, 페디: null }, svTab: '네일', loc: null, date: null, time: null, q: {}, photos: [] };
+const S = { sv: { 손관리: null, 발관리: null }, svTab: '손관리', loc: null, date: null, time: null, q: {}, photos: [] };
 let db = null, auth = null, ready = false, busy = false, admin = false;
 let slots = new Set(), closed = new Set(), mine = new Map(), all = [], bl = new Map(), admTab = 'cal', admSubs = [];
 
@@ -53,12 +61,12 @@ const addMy = id => { try { const l = myIds(); if (!l.includes(id)) localStorage
 const ART = '<b>디자인 아트</b>는 디자인마다 추가 비용이 달라요.';
 const li = (n, v, sub = '', em = '') => `<li><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}${em ? `<em>${em}</em>` : ''}</span><span class="ld"></span><span class="v">${v}</span></li>`;
 const num = n => Number(n).toLocaleString('ko-KR');
-const svcBlock = cat => `<ul>${SVC.filter(s => s[1] === cat).map(s => li(s[2], num(s[4]), s[0].endsWith('care') ? s[3] : '')).join('')}</ul><p class="foot">${ART}<br>시술시간은 원컬러 1시간, 아트 2시간, 제거만 30분 정도예요.</p>`;
+const svcBlock = cat => `<ul>${SVC.filter(s => s[1] === cat).map(s => li(s[2], num(s[4]), s[3])).join('')}</ul><p class="foot">${ART}<br>시술시간은 젤 기본 1시간, 아트 2시간, 제거만 30분 정도예요.</p>`;
 const MENU = {
-  nail: () => `<h3>네일<span>NAIL</span></h3>${svcBlock('네일')}`,
-  pedi: () => `<h3>페디<span>PEDI</span></h3>${svcBlock('페디')}`,
-  extra: () => `<h3>제거<span>REMOVAL</span></h3><ul>${li('자샵제거', '10,000', '제거만 하면 10,000원', '젤 시술과 함께면 무료')}${li('타샵제거', '15,000')}</ul><p class="foot">제거만은 30분 정도예요.</p>
-    <h3>추가 메뉴<span>OPTION</span></h3><ul>${li('큐빅 · 파츠', '3,000~', '종류·개수에 따라 달라요')}${li('랩핑 1ea', '5,000')}${li('연장 1ea', '10,000')}</ul>`,
+  nail: () => `<h3>손관리<span>HAND</span></h3>${svcBlock('손관리')}`,
+  pedi: () => `<h3>발관리<span>FOOT</span></h3>${svcBlock('발관리')}`,
+  extra: () => `<h3>제거<span>REMOVAL</span></h3><ul>${li('자샵제거 (제거만)', '10,000')}${li('자샵제거 (손젤과 함께)', '무료')}${li('타샵제거', '15,000')}</ul><p class="foot">제거는 30분 정도예요. 타샵 제거 시 연장 네일이나 파츠가 많으면 추가 요금이 생길 수 있어요.</p>
+    <h3>추가 메뉴<span>OPTION</span></h3><ul>${li('큐빅 · 파츠', '3,000~', '종류·개수에 따라 달라요')}${li('랩핑 1ea', '5,000', '찢어진 손톱을 보수하는 시술')}${li('연장 1ea', '10,000', '짧은 손톱을 길어지게 하는 시술')}</ul>`,
   visit: () => `<h3>출장비<span>VISIT FEE</span></h3><ul>${LOC.map(l => li(l[0] === 'etc' ? '그 밖의 지역' : l[1], l[3] == null ? '별도 문의' : num(l[3]))).join('')}</ul><p class="foot">출장 네일 시 <b>원하는 디자인과 요청사항</b>을 미리 알려주세요.</p>`,
   all: () => `<a href="menu.jpg" target="_blank" rel="noopener"><img class="menu-pic" src="menu.jpg" alt="Jw nail 전체 가격표"></a>`
 };
@@ -72,7 +80,7 @@ drawMenu('nail');
 /* ---------- pickers ---------- */
 function drawSvc() {
   for (const x of $('svcTabs').children) x.setAttribute('aria-selected', x.dataset.st === S.svTab);
-  $('svc').innerHTML = `<p class="svnote">${ART}</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span><span class="nm">[${s[1]}] ${s[2]}</span><span class="tm">시술시간 ${s[6]}</span><span class="ds">${s[3]}</span><span class="pr">${won(s[4])}</span></span></button>`).join('');
+  $('svc').innerHTML = `<p class="svnote">${ART}<br>손젤 할 때 제거가 필요하면 제거 메뉴도 같이 골라주세요.</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span><span class="nm">[${CATS[s[1]]}] ${s[2]}</span><span class="tm">시술시간 ${s[6]}</span><span class="ds">${s[3]}</span><span class="pr">${won(s[4])}</span></span></button>`).join('');
 }
 $('svcTabs').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { S.svTab = b.dataset.st; drawSvc(); } };
 drawSvc();
@@ -86,10 +94,10 @@ function calc(st = S) {
   const ids = st.sv ? Object.values(st.sv).filter(Boolean) : (Array.isArray(st.svc) ? st.svc : [st.svc]).filter(Boolean);
   const chosen = ids.map(id => SVC.find(x => x[0] === id)).filter(Boolean);
   const isGel = chosen.some(s => s[5]);
-  for (const s of chosen) { items.push([`[${s[1]}] ${s[2]}`, s[4]]); sum += s[4]; }
+  for (const s of chosen) { items.push([`[${CATS[s[1]]}] ${s[2]}`, s[4]]); sum += s[4]; }
   for (const o of OPT) {
     const n = (st.q || {})[o[0]] || 0; if (!n) continue;
-    let p = o[4] === 'cnt' ? o[3] * n : o[3]; if (o[0] === 'self' && isGel) p = 0;
+    let p = o[4] === 'cnt' ? o[3] * n : o[3];
     items.push([o[4] === 'cnt' ? `${o[1]} ×${n}` : o[1], p]); sum += p;
   }
   if (st.loc) { const l = LOC.find(x => x[0] === st.loc); items.push([`출장비 · ${l[1]}${st.loc === 'etc' && st.locEtc ? ` (${st.locEtc})` : ''}`, l[3]]); sum += l[3] || 0; }
@@ -101,7 +109,7 @@ const slotId = (d, t) => `${d}_${t.replace(':', '')}`;
 const taken = (d, t) => slots.has(slotId(d, t));
 const fullDay = d => TIMES.every(t => taken(d, t));
 // 고른 시술 시간(분) → 막을 1시간 칸 수
-const mins = (st = S) => Object.values(st.sv).filter(Boolean).reduce((m, id) => m + (SVC.find(s => s[0] === id)?.[7] || 0), 0) + ((st.q.self || st.q.other) ? REMOVE_MIN : 0);
+const mins = (st = S) => Object.values(st.sv).filter(Boolean).reduce((m, id) => m + (SVC.find(s => s[0] === id)?.[7] || 0), 0) + ((st.q.self || st.q.selfg || st.q.other) ? REMOVE_MIN : 0);
 const needSlots = () => Math.max(1, Math.ceil(mins() / 60));
 const slotsFor = (d, t, n = needSlots()) => { const i = TIMES.indexOf(t); if (i < 0 || i + n > TIMES.length) return null; return TIMES.slice(i, i + n).map(x => slotId(d, x)); };
 const canStart = (d, t) => { const l = slotsFor(d, t); return !!l && l.every(id => !slots.has(id)); };
@@ -168,10 +176,9 @@ function sync() {
   for (const b of document.querySelectorAll('[data-tog]')) b.setAttribute('aria-pressed', !!S.q[b.dataset.tog]);
   for (const o of OPT) if (o[4] === 'cnt') $('q-' + o[0]).textContent = S.q[o[0]] || 0;
   const g = Object.values(S.sv).some(id => id && SVC.find(s => s[0] === id)[5]);
-  $('p-self').textContent = g ? '무료' : '+' + won(10000);
   const { items, sum } = calc();
   $('sumAmt').textContent = won(sum) + approx();
-  const miss = !S.date ? '날짜를 골라주세요' : !S.time ? (timeReset ? '시간을 다시 골라주세요' : '시간을 골라주세요') : !S.sv.네일 && !S.sv.페디 && !S.q.self && !S.q.other ? '시술 메뉴나 제거를 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : '';
+  const miss = !S.date ? '날짜를 골라주세요' : !S.time ? (timeReset ? '시간을 다시 골라주세요' : '시간을 골라주세요') : !Object.values(S.sv).some(Boolean) && !S.q.self && !S.q.selfg && !S.q.other ? '시술 메뉴나 제거를 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : '';
   $('sumTxt').textContent = miss || items.map(i => i[0]).join(' · ') + ` · ${fmtD(S.date)} ${S.time}`;
   $('go').disabled = !!miss || !ready || busy;
   $('go').textContent = busy ? '예약 중…' : '예약하기';
@@ -195,6 +202,7 @@ const oops = (t = '잠시 뒤 다시 시도해 주세요.') => dlg('처리하지
 
 /* ---------- 예약금 결제창 ---------- */
 const dep = () => Math.max(0, Number(DEPOSIT?.amount) || 0);
+const DEP_POLICY = '안전한 예약 관리를 위해 예약금 제도를 운영하고 있어요. 예약금은 시술 후 결제 금액에서 빼드려요. 전날·당일 변경이나 취소 시에는 예약금을 돌려드리지 않아요.';
 const okLink = u => typeof u === 'string' && /^https:\/\//.test(u);
 function payBox(it, bid) {
   const total = it.total || 0, d = Math.min(dep(), total);
@@ -206,6 +214,7 @@ function payBox(it, bid) {
     <div class="pay-acc">${acct ? `<span class="muted">입금 계좌</span><strong>${acct}</strong>
       <div class="acts">${okLink(DEPOSIT.cardLink) ? `<a class="btn sm main" href="${esc(DEPOSIT.cardLink)}" target="_blank" rel="noopener">카드로 결제하기</a>` : ''}<button class="btn sm" data-copy="${esc(DEPOSIT.account)}">계좌번호 복사</button>${okLink(DEPOSIT.tossLink) ? `<a class="btn sm" href="${esc(DEPOSIT.tossLink)}" target="_blank" rel="noopener">토스로 보내기</a>` : ''}${okLink(DEPOSIT.kakaoLink) ? `<a class="btn sm" href="${esc(DEPOSIT.kakaoLink)}" target="_blank" rel="noopener">카카오페이로 보내기</a>` : ''}</div>`
       : '<strong>입금 계좌는 가게에서 따로 알려드려요.</strong>'}
+    <p class="muted" style="margin-bottom:6px">${DEP_POLICY}</p>
     <p class="muted">입금자명은 <b>예약자 이름(${esc(it.name)})</b>으로 해주세요. 확인되면 확정해 드릴게요.${bid ? ` 예약번호 ${esc(bid)}` : ''}</p></div>
   </div>`;
 }
@@ -224,7 +233,7 @@ function validate() {
 }
 $('go').onclick = () => {
   if (!validate()) return;
-  dlg('이대로 예약할까요?', `<div class="row"><span>일시</span><span>${fmtD(S.date)} ${S.time}</span></div><div class="row"><span>예상 시술시간</span><span>약 ${durTxt(mins())}</span></div><p class="muted">손톱 상태나 디자인에 따라 더 걸릴 수 있어요.</p>${sumRows(S)}${dep() ? `<div class="row pay-d"><span>예약금 (입금 후 확정)</span><span>${won(Math.min(dep(), calc().sum))}</span></div><p class="muted">예약금은 시술 금액에서 빼드려요.</p>` : ''}${S.q.cubic ? '<p class="muted">큐빅·파츠는 종류·개수에 따라 달라요.</p>' : ''}`,
+  dlg('이대로 예약할까요?', `<div class="row"><span>일시</span><span>${fmtD(S.date)} ${S.time}</span></div><div class="row"><span>예상 시술시간</span><span>약 ${durTxt(mins())}</span></div><p class="muted">손톱 상태나 디자인에 따라 더 걸릴 수 있어요.</p>${sumRows(S)}${dep() ? `<div class="row pay-d"><span>예약금 (입금 후 확정)</span><span>${won(Math.min(dep(), calc().sum))}</span></div><p class="muted">${DEP_POLICY}</p>` : ''}${S.q.cubic ? '<p class="muted">큐빅·파츠는 종류·개수에 따라 달라요.</p>' : ''}`,
     [{ t: '다시 고르기' }, { t: '예약하기', cls: 'main', fn: submit }]);
 };
 async function submit() {
@@ -253,7 +262,7 @@ async function submit() {
     try { await setDoc(doc(db, 'photos', `${bid}_${i}`), { bid, data: S.photos[i] }); } catch { photoFail++; }
   }
   addMy(bid); mine.set(bid, item); watchMine(bid); drawMine();
-  Object.assign(S, { sv: { 네일: null, 페디: null }, loc: null, date: null, time: null, q: {}, photos: [] }); $('ds').value = '';
+  Object.assign(S, { sv: { 손관리: null, 발관리: null }, loc: null, date: null, time: null, q: {}, photos: [] }); $('ds').value = '';
   busy = false; drawCal(); drawTimes(); drawPhotos(); sync();
   dlg(dep() ? '예약금을 입금해 주세요' : '예약을 신청했어요', `<p>${fmtD(d)} ${t} 자리를 잡아뒀어요.${dep() ? '' : ' 가게에서 확인하면 확정돼요.'}</p>${dep() ? payBox(item) : ''}<div class="note">${dep() ? '입금이 확인되면' : '가게에서 확인하면'} <b>내 예약</b>에 예약번호가 나와요.</div>${photoFail ? `<p class="err">사진 ${photoFail}장은 올리지 못했어요. 가게에 따로 보내주세요.</p>` : ''}`,
     [{ t: '닫기' }, { t: '내 예약 보기', cls: 'main', fn: () => location.hash = 'mine' }]);
@@ -636,7 +645,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.closest('#admin') || b.closest('#dlg')) return; const d = b.dataset;
   if (d.svc) { const s = SVC.find(x => x[0] === d.svc); S.sv[s[1]] = S.sv[s[1]] === d.svc ? null : d.svc; }
   else if (d.loc) { S.loc = d.loc; $('locEtcWrap').hidden = S.loc !== 'etc'; if (S.loc === 'etc') $('locEtc').focus(); }
-  else if (d.tog) S.q[d.tog] = S.q[d.tog] ? 0 : 1;
+  else if (d.tog) { S.q[d.tog] = S.q[d.tog] ? 0 : 1; if (S.q[d.tog]) { if (d.tog === 'self') S.q.selfg = 0; if (d.tog === 'selfg') S.q.self = 0; } }
   else if (d.inc) S.q[d.inc] = Math.min(d.inc === 'cubic' ? 99 : 10, (S.q[d.inc] || 0) + 1);
   else if (d.dec) S.q[d.dec] = Math.max(0, (S.q[d.dec] || 0) - 1);
   else if (d.date) { S.date = d.date; S.time = null; drawCal(); drawTimes(); }

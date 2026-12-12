@@ -87,7 +87,7 @@ span.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 6px}
     <h1 class="logo">Jw nail</h1>
     <p class="sub"><span>제이더블유 네일</span><i aria-hidden="true">♡</i><span>지인 전용</span></p>
   </div>
-  <p class="meta">논산 · 대전 출장 네일 · 100% 사전 예약제</p>
+  <p class="meta">출장 네일 가능 · 100% 사전 예약제</p>
 </header>
 <nav class="tabs" id="tabs" aria-label="페이지 메뉴">
   <a href="#menu">메뉴</a><a href="#book">예약</a><a href="#mine">내 예약<i class="badge" id="mineBadge" hidden></i></a><a href="#ask">문의<i class="badge" id="askBadge" hidden></i></a><a href="#info">안내</a>
@@ -134,7 +134,7 @@ span.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 6px}
 <section class="card" id="menu">
   <h2>메뉴</h2>
   <div class="utabs" id="menuTabs" role="tablist" aria-label="가격표 종류">
-    <button role="tab" data-mt="nail" aria-selected="true">네일</button><button role="tab" data-mt="pedi" aria-selected="false">페디</button><button role="tab" data-mt="extra" aria-selected="false">제거 · 추가</button><button role="tab" data-mt="visit" aria-selected="false">출장비</button><button role="tab" data-mt="all" aria-selected="false">가격표 원본</button>
+    <button role="tab" data-mt="nail" aria-selected="true">손관리</button><button role="tab" data-mt="pedi" aria-selected="false">발관리</button><button role="tab" data-mt="extra" aria-selected="false">제거 · 추가</button><button role="tab" data-mt="visit" aria-selected="false">출장비</button><button role="tab" data-mt="all" aria-selected="false">가격표 원본</button>
   </div>
   <div id="menuBody" class="pl"></div>
   <a class="btn main go-book" href="#book">예약하러 가기</a>
@@ -207,7 +207,7 @@ textarea{min-height:96px;resize:vertical}
   </div>
   <div class="step"><h3><span class="no">2</span>시간</h3><div class="times" id="times"></div>
     <p class="tnote"><b>손톱 상태나 디자인에 따라 더 걸릴 수 있어요.</b> 시간은 여유 있게 잡아주세요.</p></div>
-  <div class="step"><h3><span class="no">3</span>시술 메뉴 <span>네일·페디 하나씩</span></h3><div class="utabs" id="svcTabs" role="tablist" aria-label="시술 종류"><button role="tab" data-st="네일" aria-selected="true">네일</button><button role="tab" data-st="페디" aria-selected="false">페디</button></div><div id="svc"></div></div>
+  <div class="step"><h3><span class="no">3</span>시술 메뉴 <span>손·발 하나씩</span></h3><div class="utabs" id="svcTabs" role="tablist" aria-label="시술 종류"><button role="tab" data-st="손관리" aria-selected="true">손관리</button><button role="tab" data-st="발관리" aria-selected="false">발관리</button></div><div id="svc"></div></div>
   <div class="step"><h3><span class="no">4</span>제거 · 추가 메뉴 <span>선택 사항</span></h3><div id="opts"></div></div>
   <div class="step"><h3><span class="no">5</span>방문 장소 <span>하나 선택</span></h3><div id="loc"></div><div id="locEtcWrap" hidden><label class="f" for="locEtc">방문 장소</label><input class="t" id="locEtc" maxlength="60" placeholder="예: 계룡시 ○○아파트"><p class="muted" style="margin:6px 0 0">출장비는 따로 연락드릴게요.</p></div></div>
   <div class="step">
@@ -360,7 +360,8 @@ footer .logo{font-size:36px;display:block}
   <dl>
     <dt>운영</dt><dd>지인 전용 · 사전 예약제</dd>
     <dt>지역</dt><dd>논산(집 방문 또는 장소 대여), 대전 출장</dd>
-    <dt>제거</dt><dd>자샵 제거는 젤 시술과 함께면 무료, 타샵 제거 15,000원</dd>
+    <dt>제거</dt><dd>자샵 제거는 손젤과 함께면 무료, 제거만 10,000원 · 타샵 제거 15,000원 (연장이나 파츠가 많으면 추가 요금이 생길 수 있어요)</dd>
+    <dt>예약금</dt><dd>안전한 예약 관리를 위해 예약금 제도를 운영하고 있어요. 예약금은 시술 후 결제 금액에서 빼드려요. 전날·당일 변경이나 취소 시에는 예약금을 돌려드리지 않아요.</dd>
     <dt>취소</dt><dd>내 예약에서 언제든 취소돼요.</dd>
     <dt>디자인</dt><dd>원하는 디자인과 참고 사진은 예약할 때 같이 보내주세요.</dd>
     <dt>큐빅</dt><dd>큐빅·파츠는 종류·개수에 따라 달라요.</dd>
@@ -424,6 +425,6 @@ h2:not(.z),.step h3:not(.z),.pl h3:not(.z),.tl-h:not(.z),.off-h:not(.z),.tabs a.
 .meta{color:var(--sub)!important}
 .tl-e{color:#bdb4b6}
 </style>
-<script type="module" src="app.js?v=27"></script>
+<script type="module" src="app.js?v=28"></script>
 </body>
 </html>

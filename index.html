@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Jw nail 지인 전용 네일 예약">
 <title>Jw nail 예약</title>
-<link href="https://fonts.googleapis.com/css2?family=Allura&family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Allura&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:light-dark(#f5f3f3,#121011);--card:light-dark(#fff,#1c191a);--ink:light-dark(#221d1e,#efeaeb);--sub:light-dark(#6b6264,#aaa0a3);--line:light-dark(#ece7e8,#2f2a2c);--pk:light-dark(#a24d63,#e595a9);--pk-ink:light-dark(#fff,#2a1219);--pk-bg:light-dark(#fbf2f4,#2b1e22);--sel:light-dark(#221d1e,#efeaeb);--sel-ink:light-dark(#fff,#1c191a);--err:light-dark(#b42318,#ff8a80);--pk-line:light-dark(#e8cdd4,#4a2f37)}
 :root[data-theme]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.005em;overflow-x:clip;word-break:keep-all}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Gowun Batang","Apple SD Gothic Neo","Malgun Gothic",serif;overflow-x:clip;word-break:keep-all}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html{scroll-padding-top:60px}
 .wrap{max-width:640px;margin:0 auto}
@@ -46,13 +46,6 @@ span.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 6px}
 .acc small{display:block;color:var(--sub);font-size:13px;margin-top:2px;font-weight:400}
 .acc .btn{flex:none}
 .acc-b{display:flex;flex-direction:column;gap:6px;flex:none}
-/* 글씨체 통일: 제목·탭·금액은 명조(고운바탕), 본문은 IBM Plex Sans KR */
-.tabs a,.utabs button,.step h3,.tl-h,.off-h,.acc b,.bk-h strong,.qa .bk-h strong,.stat b,.bar .sum strong,.dlg .tot,.pay-d,.sv .nm,.admbar,.go-book{font-family:"Gowun Batang",serif}
-.tabs a,.utabs button{letter-spacing:.02em}
-.sv .pr,.pick .p,.p{font-family:"Gowun Batang",serif;font-weight:700}
-.stat b{font-weight:700}
-.admbar{font-size:14px}
-.btn{letter-spacing:0}
 </style>
 </head>
 <body>
@@ -119,8 +112,8 @@ span.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 6px}
 .pl ul{list-style:none;margin:0;padding:0}
 .pl li{display:flex;align-items:baseline;gap:8px;padding:12px 0}
 .pl .n{font:400 17px/1.4 "Gowun Batang",serif}
-.pl .n small{display:block;font:14px/1.5 "IBM Plex Sans KR",sans-serif;color:var(--sub);margin-top:2px}
-.pl .n em{display:block;font:600 13px/1.5 "IBM Plex Sans KR",sans-serif;color:var(--pk);font-style:normal;margin-top:2px}
+.pl .n small{display:block;font:14px/1.6 "Gowun Batang",serif;color:var(--sub);margin-top:2px}
+.pl .n em{display:block;font:13px/1.6 "Gowun Batang",serif;color:var(--pk);font-style:normal;margin-top:2px}
 .pl .ld{flex:1;border-bottom:1px dotted var(--line);transform:translateY(-5px);min-width:16px}
 .pl .v{font:700 17px/1.4 "Gowun Batang",serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pl .foot{margin:10px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--sub)}
@@ -402,6 +395,27 @@ footer .logo{font-size:36px;display:block}
 </div></div>
 
 </div>
+<style>
+/* 글씨체: 로고만 필기체, 나머지는 전부 고운바탕 한 가지. 굵기는 빼고 크기·색으로만 구분 */
+button,input,textarea,select{font-family:"Gowun Batang",serif}
+body *:not(.logo){font-weight:400!important}
+h2{font-size:22px}
+.step h3{font-size:18px}
+.step h3 .no{display:inline;width:auto;height:auto;background:none;color:var(--pk);font-size:17px;margin-right:8px;border-radius:0}
+.sub{letter-spacing:.04em}
+.pl h3 span{letter-spacing:.12em}
+.sv .tm{background:none;padding:0;margin:4px 0 2px;color:var(--sub);font-size:14px}
+.sv .tm::before{content:"⏱ ";display:none}
+.sv[aria-pressed=true] .nm,.pick[aria-pressed=true] .lb,.tabs a.on,.utabs button[aria-selected=true]{color:var(--pk)}
+.tabs a.on,.utabs button[aria-selected=true]{box-shadow:inset 0 -1.5px 0 var(--pk)}
+.btn.main{letter-spacing:.02em}
+.stat b{font-size:22px}
+.bar .sum strong{font-size:21px}
+.chip{font-size:12.5px}
+.times button[aria-pressed=true],.cal button[aria-pressed=true]{background:var(--pk);border-color:var(--pk);color:#fff}
+.sv[aria-pressed=true] .box{background:var(--pk);border-color:var(--pk)}
+.pick[aria-pressed=true] .dot{border-color:var(--pk)}
+</style>
 <script type="module" src="app.js?v=25"></script>
 </body>
 </html>

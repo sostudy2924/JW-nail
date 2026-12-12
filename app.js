@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=5';
+import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=6';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -51,7 +51,7 @@ const addMy = id => { try { const l = myIds(); if (!l.includes(id)) localStorage
 const ART = '<b>디자인 아트</b>는 디자인에 따라 추가 비용이 달라요.';
 const li = (n, v, sub = '', em = '') => `<li><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}${em ? `<em>${em}</em>` : ''}</span><span class="ld"></span><span class="v">${v}</span></li>`;
 const num = n => Number(n).toLocaleString('ko-KR');
-const svcBlock = cat => `<ul>${SVC.filter(s => s[1] === cat).map(s => li(s[2], num(s[4]), s[0].endsWith('care') ? s[3] : '')).join('')}</ul><p class="foot">${ART} 원하는 디자인을 예약할 때 적어주세요.<br>시술시간은 원컬러 약 1시간, 아트 약 2시간, 제거만 약 30분이에요.</p>`;
+const svcBlock = cat => `<ul>${SVC.filter(s => s[1] === cat).map(s => li(s[2], num(s[4]), s[0].endsWith('care') ? s[3] : '')).join('')}</ul><p class="foot">${ART} 원하는 디자인을 예약할 때 적어주세요.<br>시술시간은 원컬러 약 1시간, 아트 약 2시간, 제거만 약 30분이에요. 손톱 상태나 디자인에 따라 달라질 수 있어요.</p>`;
 const MENU = {
   nail: () => `<h3>네일<span>NAIL</span></h3>${svcBlock('네일')}`,
   pedi: () => `<h3>페디<span>PEDI</span></h3>${svcBlock('페디')}`,
@@ -121,10 +121,10 @@ function drawCal() {
   $('calNote').textContent = S.date ? `선택: ${fmtD(S.date)}` : '';
 }
 function drawTimes() {
-  if (!S.date) { $('times').innerHTML = '<p class="muted" style="grid-column:1/-1;margin:0">날짜를 먼저 골라주세요.</p>'; return; }
+  if (!S.date) { $('times').innerHTML = '<p class="muted" style="grid-column:1/-1;margin:0">위에서 날짜를 먼저 골라주세요.</p>'; return; }
   if (S.time && !canStart(S.date, S.time)) S.time = null;
   $('times').innerHTML = TIMES.map(t => `<button data-time="${t}" aria-pressed="${S.time === t}" ${canStart(S.date, t) ? '' : `disabled aria-label="${t} 예약 불가"`}>${t}</button>`).join('') +
-    (mins() ? `<p class="muted" style="grid-column:1/-1;margin:4px 0 0">고른 시술은 약 ${durTxt(mins())} 걸려서, 이어지는 시간이 비어 있는 시작 시간만 고를 수 있어요.</p>` : '');
+    (mins() ? `<p class="muted" style="grid-column:1/-1;margin:4px 0 0">고른 시술은 약 ${durTxt(mins())} 걸려요. 그만큼 이어서 비어 있는 시작 시간만 고를 수 있어요.</p>` : '');
 }
 $('prev').onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; } drawCal(); };
 $('next').onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } drawCal(); };
@@ -168,7 +168,7 @@ function sync() {
   $('p-self').textContent = g ? '무료' : '+' + won(10000);
   const { items, sum } = calc();
   $('sumAmt').textContent = won(sum);
-  const miss = !S.sv.네일 && !S.sv.페디 && !S.q.self && !S.q.other ? '시술 메뉴나 제거를 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : !S.date ? '날짜를 골라주세요' : !S.time ? '시간을 골라주세요' : '';
+  const miss = !S.date ? '날짜를 골라주세요' : !S.sv.네일 && !S.sv.페디 && !S.q.self && !S.q.other ? '시술 메뉴나 제거를 골라주세요' : !S.time ? '시간을 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : '';
   $('sumTxt').textContent = miss || items.map(i => i[0]).join(' · ') + ` · ${fmtD(S.date)} ${S.time}`;
   $('go').disabled = !!miss || !ready || busy;
   $('go').textContent = busy ? '예약 중…' : '예약하기';
@@ -218,7 +218,7 @@ function validate() {
 }
 $('go').onclick = () => {
   if (!validate()) return;
-  dlg('이대로 예약할까요?', `<div class="row"><span>일시</span><span>${fmtD(S.date)} ${S.time}</span></div><div class="row"><span>예상 시술시간</span><span>약 ${durTxt(mins())}</span></div>${sumRows(S)}${dep() ? `<div class="row pay-d"><span>예약금 (입금 후 확정)</span><span>${won(Math.min(dep(), calc().sum))}</span></div><p class="muted">예약금은 시술 금액에서 빼드려요.</p>` : ''}${S.q.cubic ? '<p class="muted">큐빅 · 파츠는 종류와 개수에 따라 금액이 달라질 수 있어요.</p>' : ''}`,
+  dlg('이대로 예약할까요?', `<div class="row"><span>일시</span><span>${fmtD(S.date)} ${S.time}</span></div><div class="row"><span>예상 시술시간</span><span>약 ${durTxt(mins())}</span></div><p class="muted">손톱 상태나 디자인에 따라 시간이 달라질 수 있어요.</p>${sumRows(S)}${dep() ? `<div class="row pay-d"><span>예약금 (입금 후 확정)</span><span>${won(Math.min(dep(), calc().sum))}</span></div><p class="muted">예약금은 시술 금액에서 빼드려요.</p>` : ''}${S.q.cubic ? '<p class="muted">큐빅 · 파츠는 종류와 개수에 따라 금액이 달라질 수 있어요.</p>' : ''}`,
     [{ t: '다시 고르기' }, { t: '예약하기', cls: 'main', fn: submit }]);
 };
 async function submit() {

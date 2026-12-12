@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=34';
+import * as CFG from './config.js?v=35';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -33,7 +33,7 @@ const svcList = it => (Array.isArray(it.svc) ? it.svc : [it.svc]).map(svcName).f
 const OPT = [
   ['self', '자샵 제거 (제거만)', '저희 샵에서 한 젤 제거만 · 30분', 10000, 'tog'],
   ['selfg', '자샵 제거 (손젤과 함께)', '젤 시술과 같이 받으면 무료 · 30분', 0, 'tog', '무료'],
-  ['other', '타샵 제거', '다른 샵 젤 제거 · 30분 · 연장이나 파츠가 많으면 추가 요금이 생길 수 있어요', 15000, 'tog'],
+  ['other', '타샵 제거', '다른 샵 젤 제거 · 30분 · 연장·파츠가 많으면 추가 요금', 15000, 'tog'],
   ['cubic', '큐빅 · 파츠', '종류·개수에 따라 달라요', 3000, 'tog', '3,000원~'],
   ['wrap', '랩핑', '찢어진 손톱을 보수하는 시술 · 1개당', 5000, 'cnt'],
   ['ext', '연장', '짧은 손톱을 길어지게 하는 시술 · 1개당', 10000, 'cnt']
@@ -80,7 +80,7 @@ drawMenu('nail');
 /* ---------- pickers ---------- */
 function drawSvc() {
   for (const x of $('svcTabs').children) x.setAttribute('aria-selected', x.dataset.st === S.svTab);
-  $('svc').innerHTML = `<p class="svnote">${ART}<br>손젤 할 때 제거가 필요하면 제거 메뉴도 같이 골라주세요.</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span><span class="nm">[${CATS[s[1]]}] ${s[2]}</span><span class="tm">시술시간 ${s[6]}</span><span class="ds">${s[3]}</span><span class="pr">${won(s[4])}</span></span></button>`).join('');
+  $('svc').innerHTML = `<p class="svnote">${ART}<br>손젤 할 때 제거가 필요하면 제거 메뉴도 같이 골라주세요.</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span class="sv-b"><span class="sv-r"><span class="nm">[${CATS[s[1]]}] ${s[2]}</span><span class="pr">${won(s[4])}</span></span><span class="ds">${s[6]} · ${s[3]}</span></span></button>`).join('');
 }
 $('svcTabs').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { S.svTab = b.dataset.st; drawSvc(); } };
 drawSvc();
@@ -135,7 +135,7 @@ function drawTimes() {
   if (!S.date) { $('times').innerHTML = '<p class="muted" style="grid-column:1/-1;margin:0">날짜를 먼저 골라주세요.</p>'; return; }
   if (S.time && !canStart(S.date, S.time)) { S.time = null; timeReset = true; }
   $('times').innerHTML = TIMES.map(t => `<button data-time="${t}" aria-pressed="${S.time === t}" ${canStart(S.date, t) ? '' : `disabled aria-label="${t} 예약 불가"`}>${t}</button>`).join('') +
-    (timeReset ? `<p class="err" style="grid-column:1/-1;margin:4px 0 0">시술이 길어져서 그 시간은 안 돼요. 다시 골라주세요.</p>` : '') + (mins() ? `<p class="muted" style="grid-column:1/-1;margin:4px 0 0">약 ${durTxt(mins())} 걸려서, 그만큼 비어 있는 시간만 고를 수 있어요.</p>` : '');
+    (timeReset ? `<p class="err" style="grid-column:1/-1;margin:4px 0 0">시술이 길어져서 그 시간은 안 돼요. 다시 골라주세요.</p>` : '') + `<p class="muted" style="grid-column:1/-1;margin:6px 0 0">${mins() ? `약 ${durTxt(mins())} 걸려요. ` : ''}손톱 상태나 디자인에 따라 더 걸릴 수 있으니 여유 있게 잡아주세요.</p>`;
 }
 $('prev').onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; } drawCal(); };
 $('next').onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } drawCal(); };

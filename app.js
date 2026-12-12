@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=18';
+import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=19';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -350,7 +350,7 @@ addEventListener('focus', () => { document.title = 'Jw nail 예약'; });
 const MYQ = 'jw-nail-q', SEENQ = 'jw-nail-q-seen';
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch { return JSON.parse(d); } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
-const myQ = new Map(); const watchedQ = new Set(); let inq = [];
+const myQ = new Map(); const watchedQ = new Set(); let inq = [], inqCt = new Map();
 function watchQ(id) {
   if (watchedQ.has(id) || watchedQ.size >= 30 || !db) return; watchedQ.add(id);
   let first = true;
@@ -365,10 +365,19 @@ function markSeen() { const seen = lsGet(SEENQ, '{}'); for (const [id, q] of myQ
 function drawAskBadge() { const seen = lsGet(SEENQ, '{}'); $('askBadge').hidden = ![...myQ].some(([id, q]) => q.replyAt && seen[id] !== q.replyAt); }
 function drawAsk() {
   const l = [...myQ].sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
-  $('askList').innerHTML = l.length ? l.map(([id, q]) => `<div class="qa"><div class="bk-h"><strong>${new Date(q.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong><span class="chip ${q.reply ? 'ok' : 'wait'}">${q.reply ? '답변 완료' : '답변 대기'}</span></div>
+  $('askList').innerHTML = l.length ? l.map(([id, q]) => `<div class="qa"><div class="bk-h"><strong>${new Date(q.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong><span><span class="chip">${q.pub ? '공개' : '비공개'}</span> <span class="chip ${q.reply ? 'ok' : 'wait'}">${q.reply ? '답변 완료' : '답변 대기'}</span></span></div>
     <p class="q">${esc(q.text)}</p>${q.reply ? `<p class="a"><b>Jw nail 답변</b>${esc(q.reply)}</p>` : '<p class="muted" style="margin:8px 0 0">확인하고 답변드릴게요.</p>'}</div>`).join('') : '<p class="empty">이 기기에서 보낸 문의가 없어요.</p>';
   if (page === 'ask') markSeen(); else drawAskBadge();
 }
+const maskName = n => { n = String(n || ''); return n.length <= 1 ? n + '*' : n.length === 2 ? n[0] + '*' : n[0] + '*'.repeat(n.length - 2) + n[n.length - 1]; };
+let pubQ = [], pubOpen = '';
+function drawPub() {
+  const l = [...pubQ].sort((a, b) => (b.at || 0) - (a.at || 0));
+  $('pubList').innerHTML = l.length ? l.map(q => `<button class="pq" data-pq="${esc(q.qid)}" aria-expanded="${pubOpen === q.qid}"><span class="pq-h"><span class="chip ${q.reply ? 'ok' : 'wait'}">${q.reply ? '답변 완료' : '답변 대기'}</span><span class="pq-t">${esc(q.text.slice(0, 40))}${q.text.length > 40 ? '…' : ''}</span></span><span class="muted">${esc(maskName(q.name))} · ${new Date(q.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}</span></button>
+    ${pubOpen === q.qid ? `<div class="pq-body"><p class="q">${esc(q.text)}</p>${q.reply ? `<p class="a"><b>Jw nail 답변</b>${esc(q.reply)}</p>` : '<p class="muted">아직 답변 전이에요.</p>'}</div>` : ''}`).join('') : '<p class="empty">아직 공개 문의가 없어요.</p>';
+}
+$('pubList').onclick = e => { const b = e.target.closest('[data-pq]'); if (b) { pubOpen = pubOpen === b.dataset.pq ? '' : b.dataset.pq; drawPub(); } };
+function watchPub() { onSnapshot(query(collection(db, 'inquiries'), where('pub', '==', true)), s => { pubQ = s.docs.map(d => ({ qid: d.id, ...d.data() })); drawPub(); }, () => { $('pubList').innerHTML = '<p class="empty">공개 문의를 불러오지 못했어요.</p>'; }); }
 $('qNotify').onclick = askNotify;
 $('qSend').onclick = async () => {
   const nm = $('qNm').value.trim(), ct = $('qCt').value.trim(), tx = $('qTx').value.trim(), bidv = $('qBid').value.trim().toLowerCase();
@@ -376,7 +385,11 @@ $('qSend').onclick = async () => {
   if (!db) return oops('아직 연결 전이에요.');
   const id = newId(); $('qSend').disabled = true;
   try {
-    await setDoc(doc(db, 'inquiries', id), { name: nm, contact: ct, bid: /^[a-z0-9]{12}$/.test(bidv) ? bidv : '', text: tx, at: Date.now(), status: 'open' });
+    const pub = document.querySelector('input[name=qPub]:checked')?.value === 'pub';
+    const bt = writeBatch(db);
+    bt.set(doc(db, 'inquiries', id), { name: nm, bid: /^[a-z0-9]{12}$/.test(bidv) ? bidv : '', text: tx, at: Date.now(), status: 'open', pub });
+    bt.set(doc(db, 'inqContact', id), { contact: ct });
+    await bt.commit();
     lsSet(MYQ, [...lsGet(MYQ, '[]'), id].slice(-30)); watchQ(id);
     $('qTx').value = ''; $('qBid').value = '';
     dlg('문의를 보냈어요', '<p>답변이 오면 아래 <b>내 문의</b>에 나와요. 알림을 켜두면 사이트가 열려 있을 때 알려드려요.</p>', [{ t: '확인', cls: 'main' }]);
@@ -481,11 +494,11 @@ function drawAdmin() {
   else if (admTab === 'ask') {
     const l = [...inq].sort((a, b) => (a.status === 'open') - (b.status === 'open') || 0).sort((a, b) => (b.status === 'open') - (a.status === 'open') || (b.at || 0) - (a.at || 0));
     syncNotifyBtns();
-    L.innerHTML = `<p class="muted">답변 대기 ${inq.filter(q => q.status === 'open').length}건 · 전체 ${inq.length}건</p>` + (l.length ? l.map(q => `<div class="qa"><div class="bk-h"><strong>${esc(q.name)}</strong><span class="chip ${q.status === 'open' ? 'wait' : 'ok'}">${q.status === 'open' ? '답변 대기' : '답변 완료'}</span></div>
-      <p class="muted">${/^[\d-]+$/.test(q.contact) ? `<a class="tel" href="tel:${esc(q.contact.replace(/\D/g, ''))}">${esc(q.contact)}</a>` : esc(q.contact)}${q.bid ? ` · 예약번호 ${esc(q.bid)}` : ''} · ${new Date(q.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+    L.innerHTML = `<p class="muted">답변 대기 ${inq.filter(q => q.status === 'open').length}건 · 전체 ${inq.length}건</p>` + (l.length ? l.map(q => `<div class="qa"><div class="bk-h"><strong>${esc(q.name)} <span class="chip">${q.pub ? '공개' : '비공개'}</span></strong><span class="chip ${q.status === 'open' ? 'wait' : 'ok'}">${q.status === 'open' ? '답변 대기' : '답변 완료'}</span></div>
+      <p class="muted">${(c => /^[\d-]+$/.test(c) ? `<a class="tel" href="tel:${esc(c.replace(/\D/g, ''))}">${esc(c)}</a>` : esc(c))(q.contact || inqCt.get(q.qid) || '연락처 없음')}${q.bid ? ` · 예약번호 ${esc(q.bid)}` : ''} · ${new Date(q.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
       <p class="q">${esc(q.text)}</p>
       <textarea id="rep-${esc(q.qid)}" maxlength="1000" placeholder="답변을 적어주세요">${esc(q.reply || '')}</textarea>
-      <div class="acts"><button class="btn sm main" data-reply="${esc(q.qid)}">${q.reply ? '답변 수정' : '답변 보내기'}</button><button class="btn sm danger" data-qdel="${esc(q.qid)}">삭제</button></div></div>`).join('') : '<p class="empty">아직 들어온 문의가 없어요.</p>');
+      <div class="acts"><button class="btn sm main" data-reply="${esc(q.qid)}">${q.reply ? '답변 수정' : '답변 보내기'}</button><button class="btn sm" data-qpub="${esc(q.qid)}">${q.pub ? '비공개로 바꾸기' : '공개로 바꾸기'}</button><button class="btn sm danger" data-qdel="${esc(q.qid)}">삭제</button></div></div>`).join('') : '<p class="empty">아직 들어온 문의가 없어요.</p>');
   }
   else {
     const { y, m } = admView; const first = new Date(y, m, 1); const n = new Date(y, m + 1, 0).getDate();
@@ -535,8 +548,9 @@ $('admBody').addEventListener('click', async e => {
       $('blPh').value = $('blNm').value = $('blWhy').value = '';
     }
     else if (b.dataset.notify) { await askNotify(); }
+    else if (b.dataset.qpub) { const q = inq.find(x => x.qid === b.dataset.qpub); await updateDoc(doc(db, 'inquiries', q.qid), { pub: !q.pub }); }
     else if (b.dataset.reply) { const v = $('rep-' + b.dataset.reply).value.trim(); if (!v) return; await updateDoc(doc(db, 'inquiries', b.dataset.reply), { reply: v, replyAt: Date.now(), status: 'answered' }); }
-    else if (b.dataset.qdel) { const id = b.dataset.qdel; dlg('문의를 삭제할까요?', '<p>삭제하면 되돌릴 수 없어요.</p>', [{ t: '그만두기' }, { t: '삭제하기', cls: 'main', fn: () => deleteDoc(doc(db, 'inquiries', id)).catch(() => oops()) }]); }
+    else if (b.dataset.qdel) { const id = b.dataset.qdel; dlg('문의를 삭제할까요?', '<p>삭제하면 되돌릴 수 없어요.</p>', [{ t: '그만두기' }, { t: '삭제하기', cls: 'main', fn: () => Promise.all([deleteDoc(doc(db, 'inquiries', id)), deleteDoc(doc(db, 'inqContact', id)).catch(() => { })]).catch(() => oops()) }]); }
     else if (b.dataset.wd) { const w = +b.dataset.wd; offWd.has(w) ? offWd.delete(w) : offWd.add(w); drawAdmin(); }
     else if (b.dataset.osel) { const k = b.dataset.osel; offSel.has(k) ? offSel.delete(k) : offSel.add(k); drawAdmin(); }
     else if (b.id === 'offSelClear') { offSel.clear(); drawAdmin(); }
@@ -562,6 +576,7 @@ function startAdmin() {
   admSubs.push(onSnapshot(collection(db, 'bookings'), s => { all = s.docs.map(d => ({ bid: d.id, ...d.data() })); drawAdmin(); }, () => oops('예약 목록을 불러오지 못했어요. firestore.rules 의 관리자 이메일을 확인해 주세요.')));
   admSubs.push(onSnapshot(collection(db, 'bl'), s => { bl = new Map(s.docs.map(d => [d.id, d.data()])); drawAdmin(); }, () => { }));
   let firstQ = true, firstB = true;
+  admSubs.push(onSnapshot(collection(db, 'inqContact'), s => { inqCt = new Map(s.docs.map(d => [d.id, d.data().contact])); drawAdmin(); }, () => { }));
   admSubs.push(onSnapshot(collection(db, 'inquiries'), s => {
     inq = s.docs.map(d => ({ qid: d.id, ...d.data() }));
     if (!firstQ) for (const c of s.docChanges()) if (c.type === 'added' && !c.doc.metadata.hasPendingWrites) notify('새 문의가 왔어요', `${c.doc.data().name}님: ${String(c.doc.data().text).slice(0, 60)}`, 'admin');
@@ -655,7 +670,7 @@ if (firebaseConfig.apiKey.startsWith('여기')) {
   }, () => gate('<b>예약 정보를 불러오지 못했어요</b>잠시 뒤 새로고침해 주세요.'));
   onSnapshot(collection(db, 'closed'), s => { closed = new Set(s.docs.map(d => d.id)); drawCal(); drawAdmin(); }, () => { });
   onAuthStateChanged(auth, u => { if (u && u.email === ADMIN_EMAIL) startAdmin(); else stopAdmin(); });
-  loadMine();
+  loadMine(); watchPub();
   for (const id of lsGet(MYQ, '[]')) watchQ(id);
   syncNotifyBtns();
 }

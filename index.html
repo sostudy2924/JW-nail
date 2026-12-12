@@ -30,6 +30,18 @@ button{cursor:pointer}button:disabled{cursor:default}
 .btn.main{background:var(--pk);color:var(--pk-ink);border-color:var(--pk)}
 .btn.sm{height:40px;padding:0 14px;font-size:14px}
 .btn.danger{color:var(--err)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg label{flex:1;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;height:46px;font-size:15px}
+.seg label+label span{border-left:1px solid var(--line)}
+.seg input:checked+span{background:var(--sel);color:var(--sel-ink);font-weight:700}
+.seg input:focus-visible+span{outline:2px solid var(--pk);outline-offset:-2px}
+span.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 6px}
+.pq{display:flex;flex-direction:column;gap:4px;width:100%;padding:14px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.pq-h{display:flex;gap:8px;align-items:center}
+.pq-t{font-size:15px;font-weight:600}
+.pq-body{padding:4px 0 14px;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -304,12 +316,17 @@ footer .logo{font-size:36px;display:block}
     <label class="f" for="qNm">이름</label><input class="t" id="qNm" maxlength="20" autocomplete="name">
     <label class="f" for="qCt">연락처</label><input class="t" id="qCt" maxlength="40" inputmode="tel" placeholder="010-0000-0000">
     <label class="f" for="qBid">예약번호 <span>(예약 관련 문의면)</span></label><input class="t" id="qBid" maxlength="12" autocomplete="off">
+    <span class="f">공개 여부</span>
+    <div class="seg" role="radiogroup" aria-label="공개 여부"><label><input type="radio" name="qPub" value="priv" checked><span>비공개</span></label><label><input type="radio" name="qPub" value="pub"><span>공개</span></label></div>
+    <p class="muted" style="margin:6px 0 0">비공개는 가게만 볼 수 있어요. 공개는 다른 손님도 아래 목록에서 볼 수 있고, 이름 일부와 연락처는 가려져요.</p>
     <label class="f" for="qTx">문의 내용</label><textarea id="qTx" maxlength="1000" placeholder="예: 다음 주 토요일 오후에 아트 가능할까요? 참고 사진 느낌으로 하고 싶어요."></textarea>
     <button class="btn main" id="qSend" style="width:100%;margin-top:14px">문의 보내기</button>
   </div>
   <div class="notify-row" id="qNotifyRow"><span>답변이 오면 알림 받기</span><button class="btn sm" id="qNotify">알림 켜기</button></div>
   <h3 class="off-h">내 문의</h3>
   <div id="askList"><p class="empty">이 기기에서 보낸 문의가 없어요.</p></div>
+  <h3 class="off-h">공개 문의</h3>
+  <div id="pubList"><p class="empty">불러오는 중이에요…</p></div>
 </section>
 
 <section class="card info" id="info">
@@ -353,6 +370,6 @@ footer .logo{font-size:36px;display:block}
 </div></div>
 
 </div>
-<script type="module" src="app.js?v=18"></script>
+<script type="module" src="app.js?v=19"></script>
 </body>
 </html>

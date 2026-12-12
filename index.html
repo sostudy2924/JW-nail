@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <link href="https://fonts.googleapis.com/css2?family=Allura&family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:light-dark(#f5f3f3,#121011);--card:light-dark(#fff,#1c191a);--ink:light-dark(#221d1e,#efeaeb);--sub:light-dark(#6b6264,#aaa0a3);--line:light-dark(#ece7e8,#2f2a2c);--pk:light-dark(#a24d63,#e595a9);--pk-ink:light-dark(#fff,#2a1219);--pk-bg:light-dark(#fbf2f4,#2b1e22);--sel:light-dark(#221d1e,#efeaeb);--sel-ink:light-dark(#fff,#1c191a);--err:light-dark(#b42318,#ff8a80)}
+:root{color-scheme:light;--bg:light-dark(#f5f3f3,#121011);--card:light-dark(#fff,#1c191a);--ink:light-dark(#221d1e,#efeaeb);--sub:light-dark(#6b6264,#aaa0a3);--line:light-dark(#ece7e8,#2f2a2c);--pk:light-dark(#a24d63,#e595a9);--pk-ink:light-dark(#fff,#2a1219);--pk-bg:light-dark(#fbf2f4,#2b1e22);--sel:light-dark(#221d1e,#efeaeb);--sel-ink:light-dark(#fff,#1c191a);--err:light-dark(#b42318,#ff8a80);--pk-line:light-dark(#e8cdd4,#4a2f37)}
 :root[data-theme]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
@@ -63,7 +63,24 @@ h1 small{font-size:14px;font-weight:500;color:var(--sub);margin-left:6px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line)}
 .chips button{flex:none;height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:15px}
 .chips button[aria-selected=true]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel);font-weight:700}
-.menu-pic{display:block;width:100%;max-width:480px;height:auto;margin:0 auto;border-radius:12px;border:1px solid var(--line)}
+.menu-pic{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+.utabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 -20px 4px;padding:0 20px}
+.utabs button{flex:none;height:46px;padding:0 14px;border:0;background:none;color:var(--sub);font-size:15px}
+.utabs button[aria-selected=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--ink)}
+.pl{padding-top:10px}
+.pl h3{font:700 19px/1.3 "Gowun Batang",serif;margin:22px 0 4px;padding-bottom:10px;border-bottom:1px solid var(--pk-line)}
+.pl h3 span{font:500 11px/1 "Gowun Batang",serif;letter-spacing:.25em;color:var(--pk);margin-left:8px}
+.pl ul{list-style:none;margin:0;padding:0}
+.pl li{display:flex;align-items:baseline;gap:8px;padding:12px 0}
+.pl .n{font:400 17px/1.4 "Gowun Batang",serif}
+.pl .n small{display:block;font:14px/1.5 Pretendard,sans-serif;color:var(--sub);margin-top:2px}
+.pl .n em{display:block;font:600 13px/1.5 Pretendard,sans-serif;color:var(--pk);font-style:normal;margin-top:2px}
+.pl .ld{flex:1;border-bottom:1px dotted var(--line);transform:translateY(-5px);min-width:16px}
+.pl .v{font:700 17px/1.4 "Gowun Batang",serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl .foot{margin:10px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--sub)}
+.pl .foot b{color:var(--ink);font-weight:600}
+.svnote{margin:0 0 4px;font-size:14px;color:var(--sub)}
+.svnote b{color:var(--ink);font-weight:600}
 .sv{display:flex;gap:14px;width:100%;padding:18px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
 .sv:last-child{border-bottom:0}
 .sv .box{flex:none;width:24px;height:24px;border-radius:6px;border:1.5px solid var(--line);margin-top:2px;display:grid;place-items:center;color:var(--sel-ink);font-size:15px}
@@ -75,12 +92,10 @@ h1 small{font-size:14px;font-weight:500;color:var(--sub);margin-left:6px}
 </style>
 <section class="card" id="menu">
   <h2>메뉴</h2>
-  <div class="chips" id="menuTabs" role="tablist" aria-label="가격표 종류">
-    <button role="tab" data-mt="nail" aria-selected="true">네일</button><button role="tab" data-mt="pedi" aria-selected="false">페디</button><button role="tab" data-mt="extra" aria-selected="false">제거 · 추가</button><button role="tab" data-mt="visit" aria-selected="false">출장비</button><button role="tab" data-mt="all" aria-selected="false">전체</button>
+  <div class="utabs" id="menuTabs" role="tablist" aria-label="가격표 종류">
+    <button role="tab" data-mt="nail" aria-selected="true">네일</button><button role="tab" data-mt="pedi" aria-selected="false">페디</button><button role="tab" data-mt="extra" aria-selected="false">제거 · 추가</button><button role="tab" data-mt="visit" aria-selected="false">출장비</button><button role="tab" data-mt="all" aria-selected="false">가격표 원본</button>
   </div>
-  <a id="menuLink" href="menu-nail.jpg" target="_blank" rel="noopener"><img id="menuImg" class="menu-pic" src="menu-nail.jpg" alt="네일 가격표: 기본케어 15,000원(큐티클 관리와 영양제), 젤 원컬러 25,000원, 자석젤 30,000원, 그라데이션·프렌치 40,000원"></a>
-  <p class="note" id="menuNote"><b>디자인 아트</b>는 디자인에 따라 추가 비용이 달라요. 원하는 디자인을 적어주시면 미리 금액을 알려드려요.</p>
-  <p class="muted" style="margin:10px 0 0">사진을 누르면 크게 볼 수 있어요.</p>
+  <div id="menuBody" class="pl"></div>
 </section>
 
 <style>
@@ -139,7 +154,7 @@ textarea{min-height:96px;resize:vertical}
 <section class="card" id="book">
   <h2>예약하기</h2>
   <div id="gate" class="gate" hidden></div>
-  <div class="step"><h3>시술 메뉴 <span>네일 · 페디 각각 하나씩 고를 수 있어요</span></h3><div class="chips" id="svcTabs" role="tablist" aria-label="시술 종류"><button role="tab" data-st="네일" aria-selected="true">네일</button><button role="tab" data-st="페디" aria-selected="false">페디</button></div><div id="svc"></div></div>
+  <div class="step"><h3>시술 메뉴 <span>네일 · 페디 각각 하나씩 고를 수 있어요</span></h3><div class="utabs" id="svcTabs" role="tablist" aria-label="시술 종류"><button role="tab" data-st="네일" aria-selected="true">네일</button><button role="tab" data-st="페디" aria-selected="false">페디</button></div><div id="svc"></div></div>
   <div class="step"><h3>제거 · 추가 메뉴 <span>선택 사항</span></h3><div id="opts"></div></div>
   <div class="step"><h3>방문 장소 <span>하나 선택</span></h3><div id="loc"></div></div>
   <div class="step">

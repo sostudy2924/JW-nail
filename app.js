@@ -46,26 +46,30 @@ const MY = 'jw-nail-my';
 const myIds = () => { try { return JSON.parse(localStorage.getItem(MY) || '[]'); } catch { return []; } };
 const addMy = id => { try { const l = myIds(); if (!l.includes(id)) localStorage.setItem(MY, JSON.stringify([...l, id].slice(-30))); } catch { } };
 
-/* ---------- menu (가격표 사진 탭) ---------- */
-const MENU_ALT = {
-  nail: '네일 가격표: 기본케어 15,000원(큐티클 관리와 영양제), 젤 원컬러 25,000원, 자석젤 30,000원, 그라데이션·프렌치 40,000원',
-  pedi: '페디 가격표: 기본케어 25,000원(큐티클 관리와 영양제), 젤 원컬러 35,000원, 자석젤 40,000원, 그라데이션·프렌치 50,000원',
-  extra: '제거와 추가 메뉴 가격표: 자샵제거 10,000원(젤 시술 시 무료), 타샵제거 15,000원, 큐빅·파츠 3,000원부터(종류·개수에 따라 달라요), 랩핑 1개 5,000원, 연장 1개 10,000원',
-  visit: '출장비: 논산 장소 대여 8,000원, 논산 집 4,000원, 대전 15,000원',
-  all: 'Jw nail 전체 가격표'
+/* ---------- menu (가격표) ---------- */
+const ART = '<b>디자인 아트</b>는 디자인에 따라 추가 비용이 달라요.';
+const li = (n, v, sub = '', em = '') => `<li><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}${em ? `<em>${em}</em>` : ''}</span><span class="ld"></span><span class="v">${v}</span></li>`;
+const num = n => Number(n).toLocaleString('ko-KR');
+const svcBlock = cat => `<ul>${SVC.filter(s => s[1] === cat).map(s => li(s[2], num(s[4]), s[0].endsWith('care') ? s[3] : '')).join('')}</ul><p class="foot">${ART} 원하는 디자인을 예약할 때 적어주세요.</p>`;
+const MENU = {
+  nail: () => `<h3>네일<span>NAIL</span></h3>${svcBlock('네일')}`,
+  pedi: () => `<h3>페디<span>PEDI</span></h3>${svcBlock('페디')}`,
+  extra: () => `<h3>제거<span>REMOVAL</span></h3><ul>${li('자샵제거', '10,000', '', '젤 시술 시 무료')}${li('타샵제거', '15,000')}</ul>
+    <h3>추가 메뉴<span>OPTION</span></h3><ul>${li('큐빅 · 파츠', '3,000~', '종류 · 개수에 따라 달라요')}${li('랩핑 1ea', '5,000')}${li('연장 1ea', '10,000')}</ul>`,
+  visit: () => `<h3>출장비<span>VISIT FEE</span></h3><ul>${LOC.map(l => li(l[1], num(l[3]))).join('')}</ul><p class="foot">출장 네일 시 <b>원하는 디자인과 요청사항</b>을 미리 알려주세요.</p>`,
+  all: () => `<a href="menu.jpg" target="_blank" rel="noopener"><img class="menu-pic" src="menu.jpg" alt="Jw nail 전체 가격표"></a>`
 };
-$('menuTabs').onclick = e => {
-  const b = e.target.closest('[data-mt]'); if (!b) return;
-  for (const x of $('menuTabs').children) x.setAttribute('aria-selected', x === b);
-  const f = b.dataset.mt === 'all' ? 'menu.jpg' : `menu-${b.dataset.mt}.jpg`;
-  $('menuNote').hidden = !['nail', 'pedi', 'all'].includes(b.dataset.mt);
-  $('menuImg').src = f; $('menuImg').alt = MENU_ALT[b.dataset.mt]; $('menuLink').href = f;
-};
+function drawMenu(k) {
+  for (const x of $('menuTabs').children) x.setAttribute('aria-selected', x.dataset.mt === k);
+  $('menuBody').innerHTML = MENU[k]();
+}
+$('menuTabs').onclick = e => { const b = e.target.closest('[data-mt]'); if (b) drawMenu(b.dataset.mt); };
+drawMenu('nail');
 
 /* ---------- pickers ---------- */
 function drawSvc() {
   for (const x of $('svcTabs').children) x.setAttribute('aria-selected', x.dataset.st === S.svTab);
-  $('svc').innerHTML = `<p class="note" style="margin:0 0 4px"><b>디자인 아트</b>는 디자인에 따라 추가 비용이 달라요. 원하는 디자인을 적어주시면 미리 금액을 알려드려요.</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span><span class="nm">[${s[1]}] ${s[2]}</span><span class="tm">시술시간 ${s[6]}</span><span class="ds">${s[3]}</span><span class="pr">${won(s[4])}</span></span></button>`).join('');
+  $('svc').innerHTML = `<p class="svnote">${ART}</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span><span class="nm">[${s[1]}] ${s[2]}</span><span class="tm">시술시간 ${s[6]}</span><span class="ds">${s[3]}</span><span class="pr">${won(s[4])}</span></span></button>`).join('');
 }
 $('svcTabs').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { S.svTab = b.dataset.st; drawSvc(); } };
 drawSvc();

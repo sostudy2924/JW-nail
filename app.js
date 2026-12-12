@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=22';
+import * as CFG from './config.js?v=23';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -624,6 +624,7 @@ function login(err = '') {
   $('pwReset').onclick = async () => { try { await sendPasswordResetEmail(auth, ADMIN_EMAIL); login('관리자 이메일로 비밀번호 재설정 메일을 보냈어요.'); } catch { login('메일을 보내지 못했어요.'); } };
 }
 let authReady = false, loginAsked = false;
+$('admLink').onclick = () => { if (admin) location.hash = 'admin'; else if (auth) login(); };
 $('lock').onclick = () => signOut(auth);
 
 /* ---------- clicks ---------- */

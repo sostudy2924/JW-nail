@@ -538,6 +538,10 @@ body:not([data-page=menu]) .hero[data-hero=minimal] .sub,body:not([data-page=men
 #book>h2{display:none}
 #book .wz{margin-top:0}
 body[data-page=book] footer{display:none}
+/* 탭 아래 선이 화면 맨 위로 올 때까지 내릴 수 있게 */
+.tabs{position:static!important}
+section.card{min-height:100vh;min-height:100dvh}
+html{scroll-padding-top:0}
 body[data-page=book] #book{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
 body[data-page=book] .bar{box-shadow:0 -1px 0 var(--line)}
 .sv .ds,.pick .en,.cnt .lb .en,.mc-d{font-size:14px!important;line-height:1.5}
@@ -555,6 +559,6 @@ body[data-page=book] .bar{box-shadow:0 -1px 0 var(--line)}
 .amemo b{display:block;font-size:13px;color:var(--sub);font-weight:600}
 .amemo span{display:block}.amemo-n{white-space:pre-wrap;color:var(--sub)}
 </style>
-<script type="module" src="app.js?v=43"></script>
+<script type="module" src="app.js?v=44"></script>
 </body>
 </html>

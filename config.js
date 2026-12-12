@@ -17,7 +17,7 @@ export const DEPOSIT = {
   amount: 10000,
   bank: "토스뱅크",
   account: "1002-5079-1870",
-  holder: "",
+  holder: "ㅊㅈㅇ",
   tossLink: "",
   kakaoLink: ""
 };

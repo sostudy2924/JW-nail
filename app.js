@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=25';
+import * as CFG from './config.js?v=26';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -608,7 +608,7 @@ function login(err = '') {
     [{ t: '닫기' }, {
       t: '들어가기', cls: 'main', fn: async () => {
         const v = $('pwIn').value; if (!v) return login('비밀번호를 입력해 주세요.');
-        try { await signInWithEmailAndPassword(auth, ADMIN_EMAIL, v); location.hash = 'admin'; }
+        try { await signInWithEmailAndPassword(auth, ADMIN_EMAIL, v); openAdmin(); }
         catch (e) {
           const c = e?.code || '';
           login(c === 'auth/too-many-requests' ? '여러 번 틀려서 잠시 막혔어요. 조금 뒤 다시 해주세요.'
@@ -623,8 +623,12 @@ function login(err = '') {
   $('pwIn').onkeydown = e => { if (e.key === 'Enter') $('dlgActs').querySelectorAll('button')[1].click(); };
   $('pwReset').onclick = async () => { try { await sendPasswordResetEmail(auth, ADMIN_EMAIL); login('관리자 이메일로 비밀번호 재설정 메일을 보냈어요.'); } catch { login('메일을 보내지 못했어요.'); } };
 }
-let authReady = false, loginAsked = false;
-$('admLink').onclick = () => { if (admin) location.hash = 'admin'; else if (auth) login(); };
+let authReady = false, admOpen = false;
+const openAdmin = () => { admOpen = true; if (location.hash === '#admin') onScroll(); else location.hash = 'admin'; };
+$('admLink').onclick = () => { if (admin) openAdmin(); else if (auth) login(); };
+$('adminTab').querySelector('a').onclick = e => { e.preventDefault(); openAdmin(); };
+// 처음 열 때 주소에 #admin이 남아 있으면 지워서 일반 화면으로 시작해요
+if (location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search);
 $('lock').onclick = () => signOut(auth);
 
 /* ---------- clicks ---------- */
@@ -709,17 +713,14 @@ const PAGES = ['menu', 'book', 'mine', 'ask', 'admin', 'info'];
 let page = '';
 function onScroll() {
   let p = location.hash.slice(1);
-  if (p !== 'admin') loginAsked = false;
-  if (p === 'admin' && !admin) {
-    // 관리자 주소(#admin)로 들어오면 로그인 창을 띄워요
-    if (authReady && auth && !loginAsked) { loginAsked = true; login(); }
-    p = 'menu';
-  }
+  // 예약 관리는 맨 아래 '예약 관리'나 관리자 띠를 눌렀을 때만 열려요
+  if (p === 'admin' && (!admin || !admOpen)) p = 'menu';
   if (!PAGES.includes(p)) p = 'menu';
   for (const id of PAGES) $(id).hidden = id !== p;
   tabs.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + p));
   $('bar').hidden = p !== 'book';
   document.body.classList.toggle('has-bar', p === 'book');
+  if (p !== 'admin') admOpen = false;
   if (page && page !== p) $('tabs').scrollIntoView({ block: 'start' });
   if (p === 'ask') markSeen();
   drawMineBadge();

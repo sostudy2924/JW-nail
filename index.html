@@ -78,6 +78,8 @@ span.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 6px}
 .admbar span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pk);margin-right:7px;vertical-align:2px}
 .admbar a{color:var(--pk);font-weight:700;text-decoration:none;position:relative}
 .admbar a::after{content:" →"}
+.admbar a{display:inline-flex;align-items:center;gap:6px}
+.admbar .badge{order:-1;margin:0;vertical-align:middle;width:7px;height:7px;min-width:7px}
 </style>
 <div class="admbar" id="adminTab" hidden><span>관리자 모드</span><a href="#admin">예약 관리 열기<i class="badge" id="admBadge" hidden></i></a></div>
 <header class="hero" id="home" data-hero="minimal">
@@ -416,6 +418,6 @@ h2{font-size:22px}
 .sv[aria-pressed=true] .box{background:var(--pk);border-color:var(--pk)}
 .pick[aria-pressed=true] .dot{border-color:var(--pk)}
 </style>
-<script type="module" src="app.js?v=25"></script>
+<script type="module" src="app.js?v=26"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=37';
+import * as CFG from './config.js?v=38';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -61,12 +61,13 @@ const addMy = id => { try { const l = myIds(); if (!l.includes(id)) localStorage
 const ART = '디자인 아트는 추가 비용이 있어요.';
 const li = (n, v, sub = '', em = '') => `<li><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}${em ? `<em>${em}</em>` : ''}</span><span class="ld"></span><span class="v">${String(v).replace(/(\d)(~?)$/, '$1원$2')}</span></li>`;
 const num = n => Number(n).toLocaleString('ko-KR');
-const svcBlock = cat => `<ul>${SVC.filter(s => s[1] === cat).map(s => li(s[2], num(s[4]), s[3])).join('')}</ul><p class="foot">${ART}</p>`;
+const mc = (n, p, d = '', t = '') => `<div class="mc"><b class="mc-n">${n}</b>${d ? `<span class="mc-d">${d}</span>` : ''}<span class="mc-f"><span class="mc-p">${p}</span><span class="mc-t">${t}</span></span></div>`;
+const svcBlock = cat => `<div class="mcs">${SVC.filter(s => s[1] === cat).map(s => mc(s[2], won(s[4]), s[3], s[6].replace(' 정도', ''))).join('')}</div><p class="foot">${ART}</p>`;
 const MENU = {
-  nail: () => `<h3>손관리<span>HAND</span></h3>${svcBlock('손관리')}`,
-  pedi: () => `<h3>발관리<span>FOOT</span></h3>${svcBlock('발관리')}`,
-  extra: () => `<h3>제거<span>REMOVAL</span></h3><ul>${li('자샵제거 (제거만)', '10,000')}${li('자샵제거 (손젤과 함께)', '무료')}${li('타샵제거', '15,000')}</ul><p class="foot">연장·파츠가 많으면 추가 요금이 있어요.</p>
-    <h3>추가 메뉴<span>OPTION</span></h3><ul>${li('큐빅 · 파츠', '3,000~', '종류·개수별')}${li('랩핑 1ea', '5,000', '찢어진 손톱 보수')}${li('연장 1ea', '10,000', '길이 연장')}</ul>`,
+  nail: () => svcBlock('손관리'),
+  pedi: () => svcBlock('발관리'),
+  extra: () => `<h3>제거<span>REMOVAL</span></h3><div class="mcs">${mc('자샵 제거', '10,000원', '제거만', '30분')}${mc('자샵 제거', '무료', '손젤과 함께', '30분')}${mc('타샵 제거', '15,000원', '연장·파츠 많으면 추가', '30분')}</div>
+    <h3>추가 메뉴<span>OPTION</span></h3><div class="mcs">${mc('큐빅 · 파츠', '3,000원~', '종류·개수별')}${mc('랩핑', '5,000원', '찢어진 손톱 보수', '1개')}${mc('연장', '10,000원', '길이 연장', '1개')}</div>`,
 };
 function drawMenu(k) {
   for (const x of $('menuTabs').children) x.setAttribute('aria-selected', x.dataset.mt === k);

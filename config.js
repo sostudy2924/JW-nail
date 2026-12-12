@@ -18,6 +18,7 @@ export const DEPOSIT = {
   bank: "토스뱅크",
   account: "1002-5079-1870",
   holder: "ㅊㅈㅇ",
+  cardLink: "",  // 카드 결제 링크(페이앱라이트 등, 예약금 금액으로 만든 링크)
   tossLink: "",
   kakaoLink: ""
 };

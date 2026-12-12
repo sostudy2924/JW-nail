@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=10';
+import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=11';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -202,7 +202,7 @@ function payBox(it, bid) {
     <div class="row pay-d"><span>예약금</span><span>${won(d)}</span></div>
     <div class="row"><span>현장에서 낼 금액</span><span>${won(total - d)}</span></div>
     <div class="pay-acc">${acct ? `<span class="muted">입금 계좌</span><strong>${acct}</strong>
-      <div class="acts"><button class="btn sm" data-copy="${esc(DEPOSIT.account)}">계좌번호 복사</button>${okLink(DEPOSIT.tossLink) ? `<a class="btn sm" href="${esc(DEPOSIT.tossLink)}" target="_blank" rel="noopener">토스로 보내기</a>` : ''}${okLink(DEPOSIT.kakaoLink) ? `<a class="btn sm" href="${esc(DEPOSIT.kakaoLink)}" target="_blank" rel="noopener">카카오페이로 보내기</a>` : ''}</div>`
+      <div class="acts">${okLink(DEPOSIT.cardLink) ? `<a class="btn sm main" href="${esc(DEPOSIT.cardLink)}" target="_blank" rel="noopener">카드로 결제하기</a>` : ''}<button class="btn sm" data-copy="${esc(DEPOSIT.account)}">계좌번호 복사</button>${okLink(DEPOSIT.tossLink) ? `<a class="btn sm" href="${esc(DEPOSIT.tossLink)}" target="_blank" rel="noopener">토스로 보내기</a>` : ''}${okLink(DEPOSIT.kakaoLink) ? `<a class="btn sm" href="${esc(DEPOSIT.kakaoLink)}" target="_blank" rel="noopener">카카오페이로 보내기</a>` : ''}</div>`
       : '<strong>입금 계좌는 가게에서 따로 알려드려요.</strong>'}
     <p class="muted">입금자명은 <b>예약자 이름(${esc(it.name)})</b>으로 해주세요. 입금이 확인되면 예약이 확정돼요.${bid ? ` 예약번호 ${esc(bid)}` : ''}</p></div>
   </div>`;

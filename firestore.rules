@@ -101,6 +101,11 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // 관리자 메모(할인·받은 금액): 관리자만
+    match /memo/{bid} {
+      allow read, write: if isAdmin();
+    }
+
     // 휴무일: 누구나 읽기, 관리자만 쓰기
     match /closed/{d} {
       allow read: if true;

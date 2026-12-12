@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=41';
+import * as CFG from './config.js?v=42';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -459,7 +459,8 @@ $('qSend').onclick = async () => {
 };
 
 /* ---------- admin ---------- */
-let refunds = new Map();
+let refunds = new Map(), memos = new Map();
+const toNum = v => Number(String(v || '').replace(/\D/g, '')) || 0;
 let admLast = '', admDay = tKey, admQ = '', admF = 'all';
 const offSel = new Set(), offWd = new Set();
 const admView = { y: today.getFullYear(), m: today.getMonth() };
@@ -473,11 +474,13 @@ function admCard(i, showDate) {
     <p><a class="tel" href="tel:${esc(i.phoneKey)}">${esc(fmtPh(i.phoneKey) || i.phone)}</a> <button class="lnk" data-copy="${esc(i.phoneKey)}">번호 복사</button>${isBl ? ' · <span class="tag">블랙리스트</span>' : ''}</p>
     <p>${detail(i)}</p><p class="muted">약 ${durTxt(mm(i))} · <b style="color:var(--ink)">${won(i.total)}</b>${i.deposit ? ` (예약금 ${won(i.deposit)})` : ''}</p>
     ${i.design ? `<p class="memo">${esc(i.design)}</p>` : ''}
+    ${(m => m ? `<div class="amemo"><b>관리자 메모</b>${m.disc || m.paid ? `<span>${m.disc ? `할인 ${won(m.disc)}` : ''}${m.disc && m.paid ? ' · ' : ''}${m.paid ? `받은 금액 ${won(m.paid)}` : ''}</span>` : ''}${m.note ? `<span class="amemo-n">${esc(m.note)}</span>` : ''}</div>` : '')(memos.get(i.bid))}
     ${(rf => rf ? `<div class="refund"><b>${i.refundedAt ? '환불 완료' : '환불 필요 · ' + won(i.deposit)}</b><span>${esc(rf.bank)} ${esc(rf.account)} (${esc(rf.holder)})</span>${i.refundedAt ? '' : `<span class="acts"><button class="btn sm" data-copy="${esc(rf.account)}">계좌번호 복사</button><button class="btn sm main" data-refunded="${esc(i.bid)}">환불 완료</button></span>`}</div>`
       : i.status === 'cancelled' && i.by === 'admin' && i.paidAt && !i.refundedAt ? `<div class="refund"><b>환불 필요 · ${won(i.deposit)}</b><span>가게에서 취소한 예약이라 손님께 환불 계좌를 따로 받아주세요.</span><span class="acts"><button class="btn sm main" data-refunded="${esc(i.bid)}">환불 완료</button></span></div>` : '')(refunds.get(i.bid))}
     <div class="acts">${i.status === 'pending' && !isPast(i) ? `<button class="btn sm main" data-paid="${esc(i.bid)}">${i.deposit ? `입금 확인 (${won(i.deposit)})` : '예약 확정'}</button>` : ''}
     ${i.photoCount ? `<button class="btn sm" data-photos="${esc(i.bid)}">사진 ${Number(i.photoCount)}장</button>` : ''}
     ${active(i) && !isPast(i) ? `<button class="btn sm danger" data-acancel="${esc(i.bid)}">예약 취소</button>` : ''}
+    <button class="btn sm" data-memo="${esc(i.bid)}">${memos.has(i.bid) ? '메모 수정' : '메모'}</button>
     <button class="btn sm" data-bl="${esc(i.phoneKey)}" data-blname="${esc(i.name)}">${isBl ? '블랙리스트 해제' : '블랙리스트'}</button></div></div>`;
 }
 const grouped = list => { let last = '', h = ''; for (const i of list) { if (i.date !== last) { h += `<p class="day">${i.date === tKey ? '오늘 · ' : ''}${fmtD(i.date)}</p>`; last = i.date; } h += admCard(i); } return h; };
@@ -543,7 +546,8 @@ function drawAdmin() {
       && (admF === 'all' || (admF === 'past' ? isPast(i) && i.status !== 'cancelled' : admF === 'cancelled' ? i.status === 'cancelled' : i.status === admF && !isPast(i))))
       .sort((a, b) => byTime(b, a));
     for (const b of $('admTools').querySelectorAll('[data-af]')) b.setAttribute('aria-pressed', b.dataset.af === admF);
-    L.innerHTML = `<p class="muted">${l.length}건</p>` + (l.length ? grouped(l) : '<p class="empty">조건에 맞는 예약이 없어요.</p>');
+    const ms = l.map(i => memos.get(i.bid)).filter(Boolean), sumD = ms.reduce((a, m) => a + (m.disc || 0), 0), sumP = ms.reduce((a, m) => a + (m.paid || 0), 0);
+    L.innerHTML = `<p class="muted">${l.length}건${q && (sumD || sumP) ? ` · 받은 금액 합계 <b style="color:var(--ink)">${won(sumP)}</b>${sumD ? ` · 할인 합계 ${won(sumD)}` : ''}` : ''}</p>` + (l.length ? grouped(l) : '<p class="empty">조건에 맞는 예약이 없어요.</p>');
   }
   else if (admTab === 'bl') {
     const rows = [...bl].sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).map(([k, v]) => {
@@ -593,6 +597,21 @@ $('admBody').addEventListener('click', async e => {
     else if (b.dataset.af) { admF = b.dataset.af; drawAdmin(); }
     else if (b.dataset.blhist) { admTab = 'all'; admQ = b.dataset.blhist; admF = 'all'; drawAdmin(); }
     else if (b.dataset.refunded) dlg('환불을 보냈나요?', '<p>환불 완료로 표시하고, 보관하던 계좌 정보는 지워요.</p>', [{ t: '아직이요' }, { t: '보냈어요', cls: 'main', fn: async () => { try { await updateDoc(doc(db, 'bookings', b.dataset.refunded), { refundedAt: Date.now() }); await deleteDoc(doc(db, 'refund', b.dataset.refunded)).catch(() => { }); } catch { oops(); } } }]);
+    else if (b.dataset.memo) {
+      const id = b.dataset.memo, it = all.find(x => x.bid === id) || {}, m = memos.get(id) || {};
+      dlg(`${it.name || ''}님 메모`, `<p class="muted">${it.date ? fmtD(it.date) + ' ' + esc(it.time) + ' · ' : ''}시술 금액 ${won(it.total)}${it.deposit && it.paidAt ? ` (예약금 ${won(it.deposit)} 받음)` : ''}</p>
+        <p class="muted">손님에게는 보이지 않아요.</p>
+        <label class="f" for="mDisc">할인 금액</label><input class="t" id="mDisc" inputmode="numeric" placeholder="예: 3000" value="${m.disc || ''}">
+        <label class="f" for="mPaid">실제로 받은 금액 (예약금 포함)</label><input class="t" id="mPaid" inputmode="numeric" placeholder="예: ${num(Math.max(0, (it.total || 0) - (m.disc || 0)))}" value="${m.paid || ''}">
+        <label class="f" for="mNote">메모</label><textarea id="mNote" maxlength="500" placeholder="예: 생일이라 3천원 할인, 현금으로 받음">${esc(m.note || '')}</textarea>`,
+        [{ t: '닫기' }, { t: '저장', cls: 'main', fn: async () => {
+          const disc = toNum($('mDisc').value), paid = toNum($('mPaid').value), note = $('mNote').value.trim().slice(0, 500);
+          try {
+            if (!disc && !paid && !note) await deleteDoc(doc(db, 'memo', id));
+            else await setDoc(doc(db, 'memo', id), { disc, paid, note, at: Date.now() });
+          } catch { oops('메모를 저장하지 못했어요. firestore.rules에 memo 규칙이 있는지 확인해 주세요.'); }
+        } }]);
+    }
     else if (b.dataset.paid) await updateDoc(doc(db, 'bookings', b.dataset.paid), { status: 'booked', paidAt: Date.now() });
     else if (b.dataset.acancel) { const it = all.find(x => x.bid === b.dataset.acancel); cancel(it.bid, it, true); }
     else if (b.dataset.photos) {
@@ -641,6 +660,7 @@ function startAdmin() {
   admSubs.push(onSnapshot(collection(db, 'bookings'), s => { all = s.docs.map(d => ({ bid: d.id, ...d.data() })); drawAdmin(); }, () => oops('예약 목록을 불러오지 못했어요. firestore.rules 의 관리자 이메일을 확인해 주세요.')));
   admSubs.push(onSnapshot(collection(db, 'bl'), s => { bl = new Map(s.docs.map(d => [d.id, d.data()])); drawAdmin(); }, () => { }));
   let firstQ = true, firstB = true;
+  admSubs.push(onSnapshot(collection(db, 'memo'), s => { memos = new Map(s.docs.map(d => [d.id, d.data()])); drawAdmin(); }, () => { }));
   admSubs.push(onSnapshot(collection(db, 'refund'), s => { refunds = new Map(s.docs.map(d => [d.id, d.data()])); drawAdmin(); }, () => { }));
   admSubs.push(onSnapshot(collection(db, 'inqContact'), s => { inqCt = new Map(s.docs.map(d => [d.id, d.data().contact])); drawAdmin(); }, () => { }));
   admSubs.push(onSnapshot(collection(db, 'inquiries'), s => {

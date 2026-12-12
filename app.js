@@ -1,7 +1,9 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=19';
+import * as CFG from './config.js?v=21';
+const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
+if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -304,7 +306,15 @@ async function loadMine() {
   for (const id of myIds()) watchMine(id);
   drawMine();
 }
+function fillQBid() {
+  const l = [...mine].filter(([, it]) => it.status !== 'cancelled' && !isPast(it)).sort((a, b) => byTime(a[1], b[1]));
+  const cur = $('qBid').value;
+  $('qBid').innerHTML = '<option value="">예약과 상관없는 문의</option>' + l.map(([bid, it]) => `<option value="${esc(bid)}">${fmtD(it.date)} ${esc(it.time)} · ${esc(svcList(it) || '제거')}</option>`).join('');
+  $('qBid').value = l.some(([b]) => b === cur) ? cur : '';
+  $('qBidWrap').hidden = !l.length;
+}
 function drawMine() {
+  fillQBid();
   const el = $('mineList');
   const items = [...mine].map(([bid, it]) => ({ bid, ...it })).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   if (!items.length) { el.innerHTML = '<p class="empty">이 기기에서 한 예약이 없어요.</p>'; return; }
@@ -380,18 +390,19 @@ $('pubList').onclick = e => { const b = e.target.closest('[data-pq]'); if (b) { 
 function watchPub() { onSnapshot(query(collection(db, 'inquiries'), where('pub', '==', true)), s => { pubQ = s.docs.map(d => ({ qid: d.id, ...d.data() })); drawPub(); }, () => { $('pubList').innerHTML = '<p class="empty">공개 문의를 불러오지 못했어요.</p>'; }); }
 $('qNotify').onclick = askNotify;
 $('qSend').onclick = async () => {
-  const nm = $('qNm').value.trim(), ct = $('qCt').value.trim(), tx = $('qTx').value.trim(), bidv = $('qBid').value.trim().toLowerCase();
-  if (!nm || !ct || !tx) return dlg('내용을 확인해 주세요', `<p>${!nm ? '이름, ' : ''}${!ct ? '연락처, ' : ''}${!tx ? '문의 내용' : ''}을 적어주세요.</p>`.replace(', 을', '을'), [{ t: '확인', cls: 'main' }]);
+  const nm = $('qNm').value.trim(), ct = $('qCt').value.trim(), tx = $('qTx').value.trim(), bidv = $('qBid').value;
+  if (!nm || !tx) return dlg('내용을 확인해 주세요', `<p>${!nm && !tx ? '이름과 문의 내용을' : !nm ? '이름을' : '문의 내용을'} 적어주세요.</p>`, [{ t: '확인', cls: 'main' }]);
   if (!db) return oops('아직 연결 전이에요.');
   const id = newId(); $('qSend').disabled = true;
   try {
     const pub = document.querySelector('input[name=qPub]:checked')?.value === 'pub';
     const bt = writeBatch(db);
     bt.set(doc(db, 'inquiries', id), { name: nm, bid: /^[a-z0-9]{12}$/.test(bidv) ? bidv : '', text: tx, at: Date.now(), status: 'open', pub });
-    bt.set(doc(db, 'inqContact', id), { contact: ct });
+    if (ct) bt.set(doc(db, 'inqContact', id), { contact: ct });
     await bt.commit();
     lsSet(MYQ, [...lsGet(MYQ, '[]'), id].slice(-30)); watchQ(id);
     $('qTx').value = ''; $('qBid').value = '';
+
     dlg('문의를 보냈어요', '<p>답변이 오면 아래 <b>내 문의</b>에 나와요. 알림을 켜두면 사이트가 열려 있을 때 알려드려요.</p>', [{ t: '확인', cls: 'main' }]);
   } catch { oops(); }
   $('qSend').disabled = false;
@@ -495,7 +506,7 @@ function drawAdmin() {
     const l = [...inq].sort((a, b) => (a.status === 'open') - (b.status === 'open') || 0).sort((a, b) => (b.status === 'open') - (a.status === 'open') || (b.at || 0) - (a.at || 0));
     syncNotifyBtns();
     L.innerHTML = `<p class="muted">답변 대기 ${inq.filter(q => q.status === 'open').length}건 · 전체 ${inq.length}건</p>` + (l.length ? l.map(q => `<div class="qa"><div class="bk-h"><strong>${esc(q.name)} <span class="chip">${q.pub ? '공개' : '비공개'}</span></strong><span class="chip ${q.status === 'open' ? 'wait' : 'ok'}">${q.status === 'open' ? '답변 대기' : '답변 완료'}</span></div>
-      <p class="muted">${(c => /^[\d-]+$/.test(c) ? `<a class="tel" href="tel:${esc(c.replace(/\D/g, ''))}">${esc(c)}</a>` : esc(c))(q.contact || inqCt.get(q.qid) || '연락처 없음')}${q.bid ? ` · 예약번호 ${esc(q.bid)}` : ''} · ${new Date(q.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+      <p class="muted">${(c => /^[\d-]+$/.test(c) ? `<a class="tel" href="tel:${esc(c.replace(/\D/g, ''))}">${esc(c)}</a>` : esc(c))(q.contact || inqCt.get(q.qid) || '연락처 안 남김')}${q.bid ? (b => b ? ` · 예약: ${fmtD(b.date)} ${esc(b.time)} ${esc(b.name)}님` : ' · 예약 관련')(all.find(x => x.bid === q.bid)) : ''} · ${new Date(q.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
       <p class="q">${esc(q.text)}</p>
       <textarea id="rep-${esc(q.qid)}" maxlength="1000" placeholder="답변을 적어주세요">${esc(q.reply || '')}</textarea>
       <div class="acts"><button class="btn sm main" data-reply="${esc(q.qid)}">${q.reply ? '답변 수정' : '답변 보내기'}</button><button class="btn sm" data-qpub="${esc(q.qid)}">${q.pub ? '비공개로 바꾸기' : '공개로 바꾸기'}</button><button class="btn sm danger" data-qdel="${esc(q.qid)}">삭제</button></div></div>`).join('') : '<p class="empty">아직 들어온 문의가 없어요.</p>');

@@ -48,20 +48,31 @@ span.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 6px}
 <div class="wrap">
 
 <style>
-.hero{background:var(--card);padding:24px 20px 22px}
-.cover{height:120px;border-radius:14px;background:var(--pk-bg);display:grid;place-items:center;margin-bottom:20px}
-.logo{font-family:Allura,cursive;font-size:68px;line-height:1;color:var(--pk)}
-h1{font-size:23px;margin:0}
-h1 small{font-size:14px;font-weight:500;color:var(--sub);margin-left:6px}
-.meta{margin:6px 0 0;color:var(--sub);font-size:14px}
+.hero{background:var(--card);padding:28px 20px 24px;text-align:center;--wine:light-dark(#8c3d55,#e7a3b6)}
+.cover{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.logo{font:400 78px/1 Allura,cursive;color:var(--wine);margin:0;letter-spacing:.01em}
+.sub{display:flex;align-items:center;gap:12px;width:100%;max-width:340px;margin:10px auto 0;font:400 13px/1 "Gowun Batang",serif;color:var(--sub);letter-spacing:.12em}
+.sub::before,.sub::after{content:"";flex:1;height:1px;background:var(--pk-line)}
+.sub i{font-style:normal;color:var(--pk);letter-spacing:0}
+.meta{margin:18px 0 0;color:var(--sub);font-size:13px;letter-spacing:.02em}
+/* 가격표 액자 */
+.hero[data-hero=frame] .cover{padding:34px 18px 30px;background:light-dark(#fdfafa,#1f1a1c);border:1px solid var(--pk-line)}
+.hero[data-hero=frame] .cover::before{content:"";position:absolute;inset:6px;border:1px solid var(--pk-line);pointer-events:none}
+.hero[data-hero=frame] .cover::after{content:"";position:absolute;inset:-3px;pointer-events:none;
+  background:radial-gradient(circle,var(--pk-line) 2.5px,transparent 3px) 0 0/100% 100% no-repeat,radial-gradient(circle,var(--pk-line) 2.5px,transparent 3px) 100% 0/6px 6px no-repeat,radial-gradient(circle,var(--pk-line) 2.5px,transparent 3px) 0 100%/6px 6px no-repeat,radial-gradient(circle,var(--pk-line) 2.5px,transparent 3px) 100% 100%/6px 6px no-repeat;background-size:6px 6px}
+/* 미니멀 */
+.hero[data-hero=minimal] .cover{padding:18px 0 4px}
+.hero[data-hero=minimal] .meta{margin-top:14px}
 .tabs{position:sticky;top:0;z-index:5;display:flex;background:var(--card);border-block:1px solid var(--line);margin-bottom:10px;overflow-x:auto}
 .tabs a{flex:1 0 auto;text-align:center;padding:16px 12px;color:var(--sub);text-decoration:none;font-size:16px}
 .tabs a.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--ink)}
 .tabs a[hidden]{display:none}
 </style>
-<header class="hero" id="home">
-  <div class="cover"><span class="logo">Jw nail</span></div>
-  <h1>Jw nail<small>네일아트 · 지인 전용</small></h1>
+<header class="hero" id="home" data-hero="frame">
+  <div class="cover">
+    <h1 class="logo">Jw nail</h1>
+    <p class="sub"><span>제이더블유 네일</span><i aria-hidden="true">♡</i><span>지인 전용</span></p>
+  </div>
   <p class="meta">논산 · 대전 출장 네일 · 100% 사전 예약제</p>
 </header>
 <nav class="tabs" id="tabs" aria-label="페이지 메뉴">
@@ -314,11 +325,11 @@ footer .logo{font-size:36px;display:block}
   <p class="muted" style="margin-top:-8px">예약 전 궁금한 점이나 디자인 상담을 남겨주세요. 답변이 오면 이 화면에서 확인할 수 있어요.</p>
   <div class="ask-form">
     <label class="f" for="qNm">이름</label><input class="t" id="qNm" maxlength="20" autocomplete="name">
-    <label class="f" for="qCt">연락처</label><input class="t" id="qCt" maxlength="40" inputmode="tel" placeholder="010-0000-0000">
-    <label class="f" for="qBid">예약번호 <span>(예약 관련 문의면)</span></label><input class="t" id="qBid" maxlength="12" autocomplete="off">
+    <label class="f" for="qCt">연락처 <span>(선택 · 문자로도 답변받고 싶으면)</span></label><input class="t" id="qCt" maxlength="40" inputmode="tel" placeholder="010-0000-0000">
+    <div id="qBidWrap" hidden><label class="f" for="qBid">어떤 예약에 대한 문의인가요?</label><select class="t" id="qBid"></select></div>
     <span class="f">공개 여부</span>
     <div class="seg" role="radiogroup" aria-label="공개 여부"><label><input type="radio" name="qPub" value="priv" checked><span>비공개</span></label><label><input type="radio" name="qPub" value="pub"><span>공개</span></label></div>
-    <p class="muted" style="margin:6px 0 0">공개 문의는 연락처를 가리고 올라가요.</p>
+    <p class="muted" style="margin:6px 0 0">공개로 하면 다른 분들도 볼 수 있어요. 이름은 일부만 보여요.</p>
     <label class="f" for="qTx">문의 내용</label><textarea id="qTx" maxlength="1000" placeholder="예: 다음 주 토요일 오후에 아트 가능할까요? 참고 사진 느낌으로 하고 싶어요."></textarea>
     <button class="btn main" id="qSend" style="width:100%;margin-top:14px">문의 보내기</button>
   </div>
@@ -370,6 +381,6 @@ footer .logo{font-size:36px;display:block}
 </div></div>
 
 </div>
-<script type="module" src="app.js?v=19"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>

@@ -22,3 +22,6 @@ export const DEPOSIT = {
   tossLink: "",
   kakaoLink: ""
 };
+
+// 맨 위 로고 모양: "frame"(가격표 액자) 또는 "minimal"(미니멀)
+export const HERO = "frame";

@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=9';
+import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=10';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,8 +27,8 @@ const SVC = [
 const REMOVE_MIN = 30; // 제거 시간
 const svcName = id => { const s = SVC.find(x => x[0] === id); return s ? `[${s[1]}] ${s[2]}` : ''; };
 const svcList = it => (Array.isArray(it.svc) ? it.svc : [it.svc]).map(svcName).filter(Boolean).join(' + ');
-const OPT = [['self', '자샵 제거', '젤 시술과 함께면 무료 · 약 30분', 10000, 'tog'], ['other', '타샵 제거', '다른 샵에서 한 젤 제거 · 약 30분', 15000, 'tog'], ['cubic', '큐빅 · 파츠', '종류 · 개수에 따라 달라요 · 개당', 3000, 'cnt', '3,000원~'], ['wrap', '랩핑', '1개당', 5000, 'cnt'], ['ext', '연장', '1개당', 10000, 'cnt']];
-const LOC = [['ns-room', '논산 · 장소 대여', 'Nonsan / Rented Space', 8000], ['ns-home', '논산 · 집', 'Nonsan / Home', 4000], ['dj', '대전', 'Daejeon', 15000]];
+const OPT = [['self', '자샵 제거', '젤 시술과 함께 받으면 무료 · 제거만 받으면 10,000원 · 약 30분', 10000, 'tog'], ['other', '타샵 제거', '다른 샵에서 한 젤 제거 · 약 30분', 15000, 'tog'], ['cubic', '큐빅 · 파츠', '종류 · 개수에 따라 금액이 달라질 수 있어요', 3000, 'tog', '3,000원~'], ['wrap', '랩핑', '1개당', 5000, 'cnt'], ['ext', '연장', '1개당', 10000, 'cnt']];
+const LOC = [['ns-room', '논산 · 장소 대여', 'Nonsan / Rented Space', 8000], ['ns-home', '논산 · 집', 'Nonsan / Home', 4000], ['dj', '대전', 'Daejeon', 15000], ['etc', '기타', '위에 없는 장소 · 직접 적어주세요', null]];
 const TIMES = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
 const name = (arr, id) => (arr.find(x => x[0] === id) || [])[1] || '';
 
@@ -55,9 +55,9 @@ const svcBlock = cat => `<ul>${SVC.filter(s => s[1] === cat).map(s => li(s[2], n
 const MENU = {
   nail: () => `<h3>네일<span>NAIL</span></h3>${svcBlock('네일')}`,
   pedi: () => `<h3>페디<span>PEDI</span></h3>${svcBlock('페디')}`,
-  extra: () => `<h3>제거<span>REMOVAL</span></h3><ul>${li('자샵제거', '10,000', '', '젤 시술 시 무료')}${li('타샵제거', '15,000')}</ul><p class="foot">제거만 받으면 약 30분 걸려요.</p>
-    <h3>추가 메뉴<span>OPTION</span></h3><ul>${li('큐빅 · 파츠', '3,000~', '종류 · 개수에 따라 달라요')}${li('랩핑 1ea', '5,000')}${li('연장 1ea', '10,000')}</ul>`,
-  visit: () => `<h3>출장비<span>VISIT FEE</span></h3><ul>${LOC.map(l => li(l[1], num(l[3]))).join('')}</ul><p class="foot">출장 네일 시 <b>원하는 디자인과 요청사항</b>을 미리 알려주세요.</p>`,
+  extra: () => `<h3>제거<span>REMOVAL</span></h3><ul>${li('자샵제거', '10,000', '제거만 받으면 10,000원', '젤 시술과 함께 받으면 무료')}${li('타샵제거', '15,000')}</ul><p class="foot">제거만 받으면 약 30분 걸려요.</p>
+    <h3>추가 메뉴<span>OPTION</span></h3><ul>${li('큐빅 · 파츠', '3,000~', '종류 · 개수에 따라 금액이 달라질 수 있어요')}${li('랩핑 1ea', '5,000')}${li('연장 1ea', '10,000')}</ul>`,
+  visit: () => `<h3>출장비<span>VISIT FEE</span></h3><ul>${LOC.map(l => li(l[0] === 'etc' ? '그 밖의 지역' : l[1], l[3] == null ? '별도 문의' : num(l[3]))).join('')}</ul><p class="foot">출장 네일 시 <b>원하는 디자인과 요청사항</b>을 미리 알려주세요.</p>`,
   all: () => `<a href="menu.jpg" target="_blank" rel="noopener"><img class="menu-pic" src="menu.jpg" alt="Jw nail 전체 가격표"></a>`
 };
 function drawMenu(k) {
@@ -74,10 +74,10 @@ function drawSvc() {
 }
 $('svcTabs').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { S.svTab = b.dataset.st; drawSvc(); } };
 drawSvc();
-$('loc').innerHTML = LOC.map(l => `<button class="pick" data-loc="${l[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${l[1]}<span class="en">${l[2]}</span></span><span class="p">+${won(l[3])}</span></button>`).join('');
+$('loc').innerHTML = LOC.map(l => `<button class="pick" data-loc="${l[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${l[1]}<span class="en">${l[2]}</span></span><span class="p">${l[3] == null ? '별도 문의' : '+' + won(l[3])}</span></button>`).join('');
 $('opts').innerHTML = OPT.map(o => o[4] === 'cnt'
   ? `<div class="cnt"><span class="lb">${o[1]}<span class="en">${o[2]} ${o[5] || won(o[3])}</span></span><span class="ctl"><button data-dec="${o[0]}" aria-label="${o[1]} 하나 빼기">−</button><output id="q-${o[0]}">0</output><button data-inc="${o[0]}" aria-label="${o[1]} 하나 더하기">+</button></span></div>`
-  : `<button class="pick sq" data-tog="${o[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${o[1]}<span class="en">${o[2]}</span></span><span class="p" id="p-${o[0]}">+${won(o[3])}</span></button>`).join('');
+  : `<button class="pick sq" data-tog="${o[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${o[1]}<span class="en">${o[2]}</span></span><span class="p" id="p-${o[0]}">+${o[5] || won(o[3])}</span></button>`).join('');
 
 function calc(st = S) {
   const items = []; let sum = 0;
@@ -90,7 +90,7 @@ function calc(st = S) {
     let p = o[4] === 'cnt' ? o[3] * n : o[3]; if (o[0] === 'self' && isGel) p = 0;
     items.push([o[4] === 'cnt' ? `${o[1]} ×${n}` : o[1], p]); sum += p;
   }
-  if (st.loc) { const l = LOC.find(x => x[0] === st.loc); items.push([`출장비 · ${l[1]}`, l[3]]); sum += l[3]; }
+  if (st.loc) { const l = LOC.find(x => x[0] === st.loc); items.push([`출장비 · ${l[1]}${st.loc === 'etc' && st.locEtc ? ` (${st.locEtc})` : ''}`, l[3]]); sum += l[3] || 0; }
   return { items, sum };
 }
 
@@ -168,7 +168,7 @@ function sync() {
   const g = Object.values(S.sv).some(id => id && SVC.find(s => s[0] === id)[5]);
   $('p-self').textContent = g ? '무료' : '+' + won(10000);
   const { items, sum } = calc();
-  $('sumAmt').textContent = won(sum);
+  $('sumAmt').textContent = won(sum) + approx();
   const miss = !S.date ? '날짜를 골라주세요' : !S.time ? (timeReset ? '시간을 다시 골라주세요' : '시간을 골라주세요') : !S.sv.네일 && !S.sv.페디 && !S.q.self && !S.q.other ? '시술 메뉴나 제거를 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : '';
   $('sumTxt').textContent = miss || items.map(i => i[0]).join(' · ') + ` · ${fmtD(S.date)} ${S.time}`;
   $('go').disabled = !!miss || !ready || busy;
@@ -187,7 +187,8 @@ function dlg(title, body, acts) {
 function closeDlg() { $('dlg').classList.remove('on'); dlgRet?.focus?.(); }
 $('dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeDlg(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('dlg').classList.contains('on')) closeDlg(); });
-const sumRows = b => calc(b).items.map(i => `<div class="row"><span>${esc(i[0])}</span><span>${i[1] ? won(i[1]) : '무료'}</span></div>`).join('') + `<div class="row tot"><span>합계</span><span>${won(calc(b).sum)}</span></div>`;
+const approx = (st = S) => (st.q?.cubic || st.loc === 'etc') ? '~' : '';
+const sumRows = b => calc(b).items.map(i => `<div class="row"><span>${esc(i[0])}</span><span>${i[1] == null ? '별도 문의' : i[1] ? won(i[1]) + (i[0].startsWith('큐빅') ? '~' : '') : '무료'}</span></div>`).join('') + `<div class="row tot"><span>합계</span><span>${won(calc(b).sum)}${approx(b)}</span></div>`;
 const oops = (t = '잠시 뒤 다시 시도해 주세요.') => dlg('처리하지 못했어요', `<p>${t}</p>`, [{ t: '확인', cls: 'main' }]);
 
 /* ---------- 예약금 결제창 ---------- */
@@ -213,8 +214,10 @@ function validate() {
   const nm = $('nm'), ph = $('ph');
   const nOk = nm.value.trim().length > 0, pOk = /^01\d-?\d{3,4}-?\d{4}$/.test(ph.value.trim());
   nm.setAttribute('aria-invalid', !nOk); ph.setAttribute('aria-invalid', !pOk);
-  if (nOk && pOk) return true;
-  dlg('정보를 확인해 주세요', `<p>${!nOk ? '이름을 적어주세요. ' : ''}${!pOk ? '연락처를 010-0000-0000 형식으로 적어주세요.' : ''}</p>`, [{ t: '확인', cls: 'main', fn: () => (nOk ? ph : nm).focus() }]);
+  const lOk = S.loc !== 'etc' || $('locEtc').value.trim().length > 0;
+  $('locEtc').setAttribute('aria-invalid', !lOk);
+  if (nOk && pOk && lOk) return true;
+  dlg('정보를 확인해 주세요', `<p>${!lOk ? '방문 장소를 적어주세요. ' : ''}${!nOk ? '이름을 적어주세요. ' : ''}${!pOk ? '연락처를 010-0000-0000 형식으로 적어주세요.' : ''}</p>`, [{ t: '확인', cls: 'main', fn: () => (!lOk ? $('locEtc') : nOk ? ph : nm).focus() }]);
   return false;
 }
 $('go').onclick = () => {
@@ -227,7 +230,7 @@ async function submit() {
   busy = true; sync();
   const bid = newId(), sid = slotId(S.date, S.time), sl = slotsFor(S.date, S.time);
   const nm = $('nm').value.trim(), ph = $('ph').value.trim();
-  const item = { svc: Object.values(S.sv).filter(Boolean), loc: S.loc, q: { ...S.q }, date: S.date, time: S.time, slot: sid, slots: sl, mins: mins(), name: nm, phone: ph, phoneKey: ph.replace(/\D/g, ''), design: $('ds').value.trim(), photoCount: S.photos.length, total: calc().sum, deposit: Math.min(dep(), calc().sum), status: 'pending', at: Date.now() };
+  const item = { svc: Object.values(S.sv).filter(Boolean), loc: S.loc, locEtc: S.loc === 'etc' ? $('locEtc').value.trim().slice(0, 60) : '', q: { ...S.q }, date: S.date, time: S.time, slot: sid, slots: sl, mins: mins(), name: nm, phone: ph, phoneKey: ph.replace(/\D/g, ''), design: $('ds').value.trim(), photoCount: S.photos.length, total: calc().sum, deposit: Math.min(dep(), calc().sum), status: 'pending', at: Date.now() };
   try {
     const b = writeBatch(db);
     b.set(doc(db, 'bookings', bid), item);
@@ -274,7 +277,7 @@ function cancel(bid, it, byAdmin) {
 /* ---------- my bookings ---------- */
 const detail = it => {
   const ex = OPT.filter(o => (it.q || {})[o[0]]).map(o => o[4] === 'cnt' ? `${o[1]} ×${it.q[o[0]]}` : o[1]);
-  return `${esc(svcList(it))}${ex.length ? ' · ' + esc(ex.join(', ')) : ''} · ${esc(name(LOC, it.loc))}`;
+  return `${esc(svcList(it))}${ex.length ? ' · ' + esc(ex.join(', ')) : ''} · ${esc(name(LOC, it.loc))}${it.locEtc ? ` (${esc(it.locEtc)})` : ''}`;
 };
 const isPast = it => it.date < tKey;
 const chip = it => it.status === 'cancelled' ? `<span class="chip">${it.by === 'admin' ? '가게에서 취소' : '취소됨'}</span>` : isPast(it) ? '<span class="chip">지난 예약</span>' : it.status === 'pending' ? '<span class="chip wait">입금 대기</span>' : '<span class="chip ok">예약 확정</span>';
@@ -380,7 +383,7 @@ $('lock').onclick = () => signOut(auth);
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.closest('#admin') || b.closest('#dlg')) return; const d = b.dataset;
   if (d.svc) { const s = SVC.find(x => x[0] === d.svc); S.sv[s[1]] = S.sv[s[1]] === d.svc ? null : d.svc; }
-  else if (d.loc) S.loc = d.loc;
+  else if (d.loc) { S.loc = d.loc; $('locEtcWrap').hidden = S.loc !== 'etc'; if (S.loc === 'etc') $('locEtc').focus(); }
   else if (d.tog) S.q[d.tog] = S.q[d.tog] ? 0 : 1;
   else if (d.inc) S.q[d.inc] = Math.min(d.inc === 'cubic' ? 99 : 10, (S.q[d.inc] || 0) + 1);
   else if (d.dec) S.q[d.dec] = Math.max(0, (S.q[d.dec] || 0) - 1);
@@ -391,6 +394,8 @@ document.addEventListener('click', e => {
   else return;
   sync();
 });
+
+$('locEtc').addEventListener('input', () => { S.locEtc = $('locEtc').value.trim(); sync(); });
 
 /* ---------- tabs highlight ---------- */
 const tabs = [...document.querySelectorAll('#tabs a')];

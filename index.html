@@ -7,7 +7,7 @@
 <title>Jw nail 예약</title>
 <link href="https://fonts.googleapis.com/css2?family=Allura&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:light-dark(#f5f3f3,#121011);--card:light-dark(#fff,#1c191a);--ink:light-dark(#221d1e,#efeaeb);--sub:light-dark(#6b6264,#aaa0a3);--line:light-dark(#ece7e8,#2f2a2c);--pk:light-dark(#a24d63,#e595a9);--pk-ink:light-dark(#fff,#2a1219);--pk-bg:light-dark(#fbf2f4,#2b1e22);--sel:light-dark(#221d1e,#efeaeb);--sel-ink:light-dark(#fff,#1c191a);--err:light-dark(#b42318,#ff8a80);--pk-line:light-dark(#e8cdd4,#4a2f37)}
+:root{color-scheme:light;--bg:light-dark(#f5f3f3,#121011);--card:light-dark(#fff,#1c191a);--ink:light-dark(#171214,#efeaeb);--sub:light-dark(#4d4447,#b5abae);--line:light-dark(#ece7e8,#2f2a2c);--pk:light-dark(#a24d63,#e595a9);--pk-ink:light-dark(#fff,#2a1219);--pk-bg:light-dark(#fbf2f4,#2b1e22);--sel:light-dark(#221d1e,#efeaeb);--sel-ink:light-dark(#fff,#1c191a);--err:light-dark(#b42318,#ff8a80);--pk-line:light-dark(#e8cdd4,#4a2f37)}
 :root[data-theme]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Gowun Batang","Apple SD Gothic Neo","Malgun Gothic",serif;overflow-x:clip;word-break:keep-all}
@@ -21,7 +21,7 @@ body.has-bar footer{padding-bottom:130px}
 .step h3{font-size:18px;margin-bottom:14px}
 h2{font:700 21px/1.3 "Gowun Batang",serif;margin:0 0 18px}
 h3{font-size:16px;margin:0 0 10px}
-.muted{color:var(--sub);font-size:14px}
+.muted{color:var(--sub);font-size:15px}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}button:disabled{cursor:default}
 :focus-visible{outline:2px solid var(--pk);outline-offset:2px}
@@ -416,6 +416,13 @@ h2{font-size:22px}
 .times button[aria-pressed=true],.cal button[aria-pressed=true]{background:var(--pk);border-color:var(--pk);color:#fff}
 .sv[aria-pressed=true] .box{background:var(--pk);border-color:var(--pk)}
 .pick[aria-pressed=true] .dot{border-color:var(--pk)}
+
+/* 너무 연하지 않게: 제목·금액·선택된 항목만 살짝 굵게, 본문은 한 단계 진하게 */
+body{-webkit-font-smoothing:auto}
+h2:not(.z),.step h3:not(.z),.pl h3:not(.z),.tl-h:not(.z),.off-h:not(.z),.tabs a.on:not(.z),.utabs button[aria-selected=true]:not(.z),.sv .nm:not(.z),.sv .pr:not(.z),.pick .p:not(.z),.pl .v:not(.z),.bar .sum strong:not(.z),.dlg .tot:not(.z),.btn.main:not(.z),.bk-h strong:not(.z),.stat b:not(.z),.acc b:not(.z),.tnote b:not(.z),.err:not(.z){font-weight:700!important}
+.sv .ds,.pick .en,.pl .n small,.cnt .lb .en,.row .en{color:var(--sub);font-size:14.5px}
+.meta{color:var(--sub)!important}
+.tl-e{color:#bdb4b6}
 </style>
 <script type="module" src="app.js?v=27"></script>
 </body>

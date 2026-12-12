@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=31';
+import * as CFG from './config.js?v=32';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -202,7 +202,7 @@ const oops = (t = '잠시 뒤 다시 시도해 주세요.') => dlg('처리하지
 
 /* ---------- 예약금 결제창 ---------- */
 const dep = () => Math.max(0, Number(DEPOSIT?.amount) || 0);
-const DEP_POLICY = '안전한 예약 관리를 위해 예약금 제도를 운영하고 있어요. 예약금은 시술 후 결제 금액에서 빼드려요. 전날·당일 변경이나 취소 시에는 예약금을 돌려드리지 않아요.';
+const DEP_POLICY = '예약을 안전하게 관리하려고 예약금 제도를 운영하고 있어요. 예약금은 시술 후 결제 금액에서 빼드려요. 전날이나 당일 변경·취소 시에는 예약금을 돌려드리지 않아요.';
 const okLink = u => typeof u === 'string' && /^https:\/\//.test(u);
 function payBox(it, bid) {
   const total = it.total || 0, d = Math.min(dep(), total);
@@ -298,7 +298,7 @@ function cancel(bid, it, byAdmin) {
     } catch { oops(); }
   };
   dlg('예약을 취소할까요?', `<p>${fmtD(it.date)} ${esc(it.time)} · ${esc(svcList(it))}${byAdmin ? ` · ${esc(it.name)}님` : ''}</p>
-    ${lost ? `<p class="err">전날·당일 취소라 예약금 ${won(it.deposit)}은 돌려드리지 않아요.</p>` : ''}${form}
+    ${lost ? `<p class="err">전날이나 당일 취소라 예약금 ${won(it.deposit)}은 돌려드리지 않아요.</p>` : ''}${form}
     <p class="muted">취소하면 되돌릴 수 없어요.</p>`,
     [{ t: '그대로 두기' }, { t: '취소하기', cls: 'main', keep: true, fn: run }]);
 }

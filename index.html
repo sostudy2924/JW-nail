@@ -15,7 +15,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,-a
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html{scroll-padding-top:60px}
 .wrap{max-width:640px;margin:0 auto}
-section.card{background:var(--card);padding:28px 20px 32px;margin-bottom:10px}
+section.card{background:var(--card);padding:28px 20px 36px;margin-bottom:10px;min-height:50vh}
+section[hidden]{display:none}
+body.has-bar footer{padding-bottom:130px}
+.go-book{display:flex;align-items:center;justify-content:center;margin-top:28px;text-decoration:none;font-size:16px}
+.step h3{font-size:18px;margin-bottom:14px}
 h2{font:700 21px/1.3 "Gowun Batang",serif;margin:0 0 18px}
 h3{font-size:16px;margin:0 0 10px}
 .muted{color:var(--sub);font-size:14px}
@@ -33,13 +37,13 @@ button{cursor:pointer}button:disabled{cursor:default}
 
 <style>
 .hero{background:var(--card);padding:24px 20px 22px}
-.cover{height:150px;border-radius:14px;background:var(--pk-bg);display:grid;place-items:center;margin-bottom:20px}
+.cover{height:120px;border-radius:14px;background:var(--pk-bg);display:grid;place-items:center;margin-bottom:20px}
 .logo{font-family:Allura,cursive;font-size:68px;line-height:1;color:var(--pk)}
 h1{font-size:23px;margin:0}
 h1 small{font-size:14px;font-weight:500;color:var(--sub);margin-left:6px}
 .meta{margin:6px 0 0;color:var(--sub);font-size:14px}
 .tabs{position:sticky;top:0;z-index:5;display:flex;background:var(--card);border-block:1px solid var(--line);margin-bottom:10px;overflow-x:auto}
-.tabs a{flex:1 0 auto;text-align:center;padding:14px 12px;color:var(--sub);text-decoration:none;font-size:15px}
+.tabs a{flex:1 0 auto;text-align:center;padding:16px 12px;color:var(--sub);text-decoration:none;font-size:16px}
 .tabs a.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--ink)}
 .tabs a[hidden]{display:none}
 </style>
@@ -96,10 +100,11 @@ h1 small{font-size:14px;font-weight:500;color:var(--sub);margin-left:6px}
     <button role="tab" data-mt="nail" aria-selected="true">네일</button><button role="tab" data-mt="pedi" aria-selected="false">페디</button><button role="tab" data-mt="extra" aria-selected="false">제거 · 추가</button><button role="tab" data-mt="visit" aria-selected="false">출장비</button><button role="tab" data-mt="all" aria-selected="false">가격표 원본</button>
   </div>
   <div id="menuBody" class="pl"></div>
+  <a class="btn main go-book" href="#book">예약하러 가기</a>
 </section>
 
 <style>
-.step{padding-block:22px;border-top:1px solid var(--line)}
+.step{padding-block:28px;border-top:1px solid var(--line)}
 .step:first-of-type{border-top:0;padding-top:0}
 .step h3 span{color:var(--sub);font-weight:400;font-size:13px;margin-left:6px}
 .step h3 .no{display:inline-grid;place-items:center;width:22px;height:22px;margin:0 8px 0 0;border-radius:50%;background:var(--ink);color:var(--card);font-size:12px;font-weight:700;vertical-align:1px}
@@ -238,7 +243,7 @@ textarea{min-height:96px;resize:vertical}
 .info dl{margin:0;display:grid;grid-template-columns:5em minmax(0,1fr);row-gap:14px;font-size:15px}
 .info dt{color:var(--sub)}
 .info dd{margin:0}
-footer{text-align:center;padding:28px 20px 130px;color:var(--sub);font-size:13px}
+footer{text-align:center;padding:28px 20px 40px;color:var(--sub);font-size:13px}
 footer .logo{font-size:36px;display:block}
 .adm-link{margin-top:18px;border:0;background:none;color:var(--sub);font-size:12px;text-decoration:underline;padding:8px}
 </style>
@@ -283,6 +288,6 @@ footer .logo{font-size:36px;display:block}
 </div></div>
 
 </div>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

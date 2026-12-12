@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=6';
+import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=7';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -222,6 +222,7 @@ $('go').onclick = () => {
     [{ t: '다시 고르기' }, { t: '예약하기', cls: 'main', fn: submit }]);
 };
 async function submit() {
+  const d = S.date, t = S.time;
   busy = true; sync();
   const bid = newId(), sid = slotId(S.date, S.time), sl = slotsFor(S.date, S.time);
   const nm = $('nm').value.trim(), ph = $('ph').value.trim();
@@ -246,7 +247,6 @@ async function submit() {
     try { await setDoc(doc(db, 'photos', `${bid}_${i}`), { bid, data: S.photos[i] }); } catch { photoFail++; }
   }
   addMy(bid); mine.set(bid, item); drawMine();
-  const d = S.date, t = S.time;
   Object.assign(S, { sv: { 네일: null, 페디: null }, loc: null, date: null, time: null, q: {}, photos: [] }); $('ds').value = '';
   busy = false; drawCal(); drawTimes(); drawPhotos(); sync();
   dlg(dep() ? '예약금을 입금해 주세요' : '예약을 신청했어요', `<p>${fmtD(d)} ${t} 자리를 잡아뒀어요.${dep() ? '' : ' 가게에서 확인하면 확정돼요.'}</p>${dep() ? payBox(item) : ''}<div class="note">예약번호 <b>${bid}</b><br>다른 기기에서 확인하거나 취소할 때 필요해요. 캡처해 두세요.</div>${photoFail ? `<p class="err">사진 ${photoFail}장은 올리지 못했어요. 가게에 따로 보내주세요.</p>` : ''}`,
@@ -350,14 +350,14 @@ $('admBody').addEventListener('click', async e => {
 });
 
 function startAdmin() {
-  admin = true; $('admin').hidden = false; $('adminTab').hidden = false;
+  admin = true; $('adminTab').hidden = false;
   admSubs.push(onSnapshot(collection(db, 'bookings'), s => { all = s.docs.map(d => ({ bid: d.id, ...d.data() })); drawAdmin(); }, () => oops('예약 목록을 불러오지 못했어요. firestore.rules 의 관리자 이메일을 확인해 주세요.')));
   admSubs.push(onSnapshot(collection(db, 'bl'), s => { bl = new Map(s.docs.map(d => [d.id, d.data()])); drawAdmin(); }, () => { }));
   drawAdmin(); onScroll();
 }
 function stopAdmin() {
   admin = false; admSubs.forEach(f => f()); admSubs = []; all = []; bl = new Map();
-  $('admin').hidden = true; $('adminTab').hidden = true; $('admBody').innerHTML = ''; onScroll();
+  $('adminTab').hidden = true; $('admBody').innerHTML = ''; if (location.hash === '#admin') location.hash = 'menu'; onScroll();
 }
 function login(err = '') {
   dlg('예약 관리', `<label class="f" for="pwIn">관리 비밀번호</label><input class="t" type="password" id="pwIn" autocomplete="current-password">${err ? `<p class="err">${err}</p>` : ''}<p><button class="adm-link" id="pwReset" style="padding:8px 0">비밀번호를 잊었어요</button></p>`,
@@ -393,8 +393,19 @@ document.addEventListener('click', e => {
 
 /* ---------- tabs highlight ---------- */
 const tabs = [...document.querySelectorAll('#tabs a')];
-function onScroll() { let cur = -1; tabs.forEach((a, i) => { if (a.hidden) return; const s = document.querySelector(a.getAttribute('href')); if (s && s.getBoundingClientRect().top < 140) cur = i; }); tabs.forEach((a, i) => a.classList.toggle('on', i === cur)); }
-addEventListener('scroll', onScroll, { passive: true });
+const PAGES = ['menu', 'book', 'mine', 'admin', 'info'];
+let page = '';
+function onScroll() {
+  let p = location.hash.slice(1);
+  if (!PAGES.includes(p) || (p === 'admin' && !admin)) p = 'menu';
+  for (const id of PAGES) $(id).hidden = id !== p;
+  tabs.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + p));
+  $('bar').hidden = p !== 'book';
+  document.body.classList.toggle('has-bar', p === 'book');
+  if (page && page !== p) $('tabs').scrollIntoView({ block: 'start' });
+  page = p;
+}
+addEventListener('hashchange', onScroll);
 
 /* ---------- gate ---------- */
 function gate(m) { $('gate').hidden = !m; $('gate').innerHTML = m || ''; }

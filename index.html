@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Jw nail 지인 전용 네일 예약">
 <title>Jw nail 예약</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jw nail">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Allura&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -358,6 +366,7 @@ footer .logo{font-size:36px;display:block}
 
 <section class="card info" id="info">
   <h2>안내</h2>
+  <div class="inst" id="instCard" hidden><span><b>앱으로 설치하기</b><small>홈 화면에서 바로 열 수 있어요.</small></span><button class="btn sm main" id="instBtn">설치</button></div>
   <dl>
     <div class="ic"><dt>운영</dt><dd>지인 전용 · 사전 예약</dd></div>
     <div class="ic"><dt>지역</dt><dd>논산 · 대전 출장</dd></div>
@@ -367,7 +376,7 @@ footer .logo{font-size:36px;display:block}
     <div class="ic"><dt>취소</dt><dd>내 예약에서 취소</dd></div>
   </dl>
 </section>
-<footer><span class="logo">Thank you</span>See you again<br><button class="adm-link" id="admLink">예약 관리</button></footer>
+<footer><span class="logo">Thank you</span>See you again<br><button class="adm-link" id="instLink" hidden>앱으로 설치하기</button> <button class="adm-link" id="admLink">예약 관리</button></footer>
 
 <style>
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line)}
@@ -575,7 +584,13 @@ body[data-page=book] .bar{box-shadow:0 -1px 0 var(--line)}
 .xq.ok{background:var(--bg);border-color:var(--line)}.xq.ok b{color:var(--ink)}
 .xq-s{color:var(--sub);font-size:13px}
 .xq .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+
+/* 앱 설치 */
+.inst{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;margin:0 0 14px;border:1.5px solid var(--pk);border-radius:14px;background:var(--pk-bg)}
+.inst small{display:block;color:var(--sub);font-size:13px;font-weight:400}
+.inst .btn{flex:none}
+@media (display-mode:standalone){.hero[data-hero=minimal]{padding-top:calc(14px + env(safe-area-inset-top))}}
 </style>
-<script type="module" src="app.js?v=46"></script>
+<script type="module" src="app.js?v=47"></script>
 </body>
 </html>

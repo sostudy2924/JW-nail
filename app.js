@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=46';
+import * as CFG from './config.js?v=47';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -388,6 +388,20 @@ $('findBtn').onclick = async () => {
 /* ---------- 알림 ---------- */
 let swReg = null;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => { });
+/* ---------- 앱으로 설치 ---------- */
+let instEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function showInst() { const on = !isStandalone(); $('instCard').hidden = !on; $('instLink').hidden = !on; }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEvt = e; showInst(); });
+addEventListener('appinstalled', () => { instEvt = null; showInst(); });
+async function doInstall() {
+  if (instEvt) { instEvt.prompt(); try { await instEvt.userChoice; } catch { } instEvt = null; return; }
+  if (isIOS) return dlg('홈 화면에 추가하기', '<p>사파리에서 열고, 아래쪽 <b>공유 버튼</b>(네모에 위쪽 화살표)을 누른 뒤 <b>홈 화면에 추가</b>를 눌러주세요.</p><p class="muted">카카오톡 등 다른 앱 안에서 열었다면 먼저 사파리로 열어주세요.</p>', [{ t: '확인', cls: 'main' }]);
+  dlg('앱으로 설치하기', '<p>브라우저 오른쪽 위 <b>메뉴(⋮)</b>에서 <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러주세요.</p><p class="muted">카카오톡 등 다른 앱 안에서 열었다면 먼저 크롬이나 삼성 인터넷으로 열어주세요.</p>', [{ t: '확인', cls: 'main' }]);
+}
+$('instBtn').onclick = doInstall; $('instLink').onclick = doInstall;
+showInst();
 const canNotify = () => 'Notification' in window;
 function syncNotifyBtns() {
   for (const b of document.querySelectorAll('#qNotify,[data-notify]')) {

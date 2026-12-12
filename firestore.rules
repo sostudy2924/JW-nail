@@ -90,6 +90,17 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // 환불 계좌: 손님이 취소할 때 한 번만 적고, 관리자만 읽고 지움
+    match /refund/{bid} {
+      allow create: if request.resource.data.keys().hasOnly(['bank', 'account', 'holder', 'at'])
+        && request.resource.data.bank is string && request.resource.data.bank.size() > 0 && request.resource.data.bank.size() <= 20
+        && request.resource.data.account is string && request.resource.data.account.matches('[0-9-]{6,30}')
+        && request.resource.data.holder is string && request.resource.data.holder.size() > 0 && request.resource.data.holder.size() <= 20
+        && exists(/databases/$(database)/documents/bookings/$(bid))
+        && getAfter(/databases/$(database)/documents/bookings/$(bid)).data.status == 'cancelled';
+      allow read, update, delete: if isAdmin();
+    }
+
     // 휴무일: 누구나 읽기, 관리자만 쓰기
     match /closed/{d} {
       allow read: if true;

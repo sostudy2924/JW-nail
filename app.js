@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=30';
+import * as CFG from './config.js?v=31';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -270,19 +270,37 @@ async function submit() {
 
 /* ---------- cancel ---------- */
 function cancel(bid, it, byAdmin) {
-  dlg('예약을 취소할까요?', `<p>${fmtD(it.date)} ${esc(it.time)} · ${esc(svcList(it))}${byAdmin ? ` · ${esc(it.name)}님` : ''}</p><p class="muted">취소하면 되돌릴 수 없어요.</p>`,
-    [{ t: '그대로 두기' }, {
-      t: '취소하기', cls: 'main', fn: async () => {
-        try {
-          const b = writeBatch(db);
-          b.update(doc(db, 'bookings', bid), { status: 'cancelled', cancelledAt: Date.now(), by: byAdmin ? 'admin' : 'me' });
-          for (const x of (it.slots || [it.slot || slotId(it.date, it.time)])) b.delete(doc(db, 'slots', x));
-          await b.commit();
-          if (mine.has(bid)) mine.set(bid, { ...mine.get(bid), status: 'cancelled', by: byAdmin ? 'admin' : 'me' });
-          drawMine();
-        } catch { oops(); }
-      }
-    }]);
+  const tm = new Date(today); tm.setDate(tm.getDate() + 1);
+  const paid = it.status === 'booked' && (it.deposit || 0) > 0;
+  const refundable = !byAdmin && paid && it.date > kd(tm);   // 전날·당일이 아니면 환불
+  const lost = !byAdmin && paid && !refundable;
+  const form = refundable ? `<div class="note" style="margin-top:12px">예약금 <b>${won(it.deposit)}</b>을 돌려드릴게요. 환불받을 계좌를 적어주세요.</div>
+    <label class="f" for="rfBank">은행</label><input class="t" id="rfBank" maxlength="20" placeholder="예: 카카오뱅크">
+    <label class="f" for="rfAcc">계좌번호</label><input class="t" id="rfAcc" inputmode="numeric" maxlength="30" placeholder="숫자만 적어도 돼요">
+    <label class="f" for="rfName">예금주</label><input class="t" id="rfName" maxlength="20" value="${esc(it.name || '')}">
+    <p class="err" id="rfErr" hidden></p>` : '';
+  const run = async () => {
+    let rf = null;
+    if (refundable) {
+      rf = { bank: $('rfBank').value.trim(), account: $('rfAcc').value.replace(/[^\d-]/g, ''), holder: $('rfName').value.trim(), at: Date.now() };
+      if (!rf.bank || rf.account.replace(/\D/g, '').length < 6 || !rf.holder) { $('rfErr').textContent = '은행, 계좌번호, 예금주를 모두 적어주세요.'; $('rfErr').hidden = false; return; }
+    }
+    closeDlg();
+    try {
+      const b = writeBatch(db);
+      b.update(doc(db, 'bookings', bid), { status: 'cancelled', cancelledAt: Date.now(), by: byAdmin ? 'admin' : 'me' });
+      for (const x of (it.slots || [it.slot || slotId(it.date, it.time)])) b.delete(doc(db, 'slots', x));
+      if (rf) b.set(doc(db, 'refund', bid), rf);
+      await b.commit();
+      if (mine.has(bid)) mine.set(bid, { ...mine.get(bid), status: 'cancelled', by: byAdmin ? 'admin' : 'me' });
+      drawMine();
+      if (rf) dlg('취소했어요', `<p>예약금 ${won(it.deposit)}은 확인 후 적어주신 계좌로 보내드릴게요.</p>`, [{ t: '확인', cls: 'main' }]);
+    } catch { oops(); }
+  };
+  dlg('예약을 취소할까요?', `<p>${fmtD(it.date)} ${esc(it.time)} · ${esc(svcList(it))}${byAdmin ? ` · ${esc(it.name)}님` : ''}</p>
+    ${lost ? `<p class="err">전날·당일 취소라 예약금 ${won(it.deposit)}은 돌려드리지 않아요.</p>` : ''}${form}
+    <p class="muted">취소하면 되돌릴 수 없어요.</p>`,
+    [{ t: '그대로 두기' }, { t: '취소하기', cls: 'main', keep: true, fn: run }]);
 }
 
 /* ---------- my bookings ---------- */
@@ -291,7 +309,7 @@ const detail = it => {
   return `${esc(svcList(it))}${ex.length ? ' · ' + esc(ex.join(', ')) : ''} · ${esc(name(LOC, it.loc))}${it.locEtc ? ` (${esc(it.locEtc)})` : ''}`;
 };
 const isPast = it => it.date < tKey;
-const chip = it => it.status === 'cancelled' ? `<span class="chip">${it.by === 'admin' ? '가게에서 취소' : '취소됨'}</span>` : isPast(it) ? '<span class="chip">지난 예약</span>' : it.status === 'pending' ? '<span class="chip wait">입금 대기</span>' : '<span class="chip ok">예약 확정</span>';
+const chip = it => it.status === 'cancelled' ? `<span class="chip">${it.by === 'admin' ? '가게에서 취소' : '취소됨'}${it.refundedAt ? ' · 환불 완료' : ''}</span>` : isPast(it) ? '<span class="chip">지난 예약</span>' : it.status === 'pending' ? '<span class="chip wait">입금 대기</span>' : '<span class="chip ok">예약 확정</span>';
 const watched = new Set();
 function drawMineBadge() {
   let on = false; try { on = localStorage.getItem('jw-mine-new') === '1'; } catch { }
@@ -418,6 +436,7 @@ $('qSend').onclick = async () => {
 };
 
 /* ---------- admin ---------- */
+let refunds = new Map();
 let admLast = '', admDay = tKey, admQ = '', admF = 'all';
 const offSel = new Set(), offWd = new Set();
 const admView = { y: today.getFullYear(), m: today.getMonth() };
@@ -431,6 +450,8 @@ function admCard(i, showDate) {
     <p><a class="tel" href="tel:${esc(i.phoneKey)}">${esc(fmtPh(i.phoneKey) || i.phone)}</a> <button class="lnk" data-copy="${esc(i.phoneKey)}">번호 복사</button>${isBl ? ' · <span class="tag">블랙리스트</span>' : ''}</p>
     <p>${detail(i)}</p><p class="muted">약 ${durTxt(mm(i))} · <b style="color:var(--ink)">${won(i.total)}</b>${i.deposit ? ` (예약금 ${won(i.deposit)})` : ''}</p>
     ${i.design ? `<p class="memo">${esc(i.design)}</p>` : ''}
+    ${(rf => rf ? `<div class="refund"><b>${i.refundedAt ? '환불 완료' : '환불 필요 · ' + won(i.deposit)}</b><span>${esc(rf.bank)} ${esc(rf.account)} (${esc(rf.holder)})</span>${i.refundedAt ? '' : `<span class="acts"><button class="btn sm" data-copy="${esc(rf.account)}">계좌번호 복사</button><button class="btn sm main" data-refunded="${esc(i.bid)}">환불 완료</button></span>`}</div>`
+      : i.status === 'cancelled' && i.by === 'admin' && i.paidAt && !i.refundedAt ? `<div class="refund"><b>환불 필요 · ${won(i.deposit)}</b><span>가게에서 취소한 예약이라 손님께 환불 계좌를 따로 받아주세요.</span><span class="acts"><button class="btn sm main" data-refunded="${esc(i.bid)}">환불 완료</button></span></div>` : '')(refunds.get(i.bid))}
     <div class="acts">${i.status === 'pending' && !isPast(i) ? `<button class="btn sm main" data-paid="${esc(i.bid)}">${i.deposit ? `입금 확인 (${won(i.deposit)})` : '예약 확정'}</button>` : ''}
     ${i.photoCount ? `<button class="btn sm" data-photos="${esc(i.bid)}">사진 ${Number(i.photoCount)}장</button>` : ''}
     ${active(i) && !isPast(i) ? `<button class="btn sm danger" data-acancel="${esc(i.bid)}">예약 취소</button>` : ''}
@@ -486,7 +507,7 @@ function drawAdmin() {
   const up = all.filter(i => active(i) && !isPast(i)).sort(byTime);
   const wk = new Date(today); wk.setDate(wk.getDate() + 7); const wkK = kd(wk);
   const pend = up.filter(i => i.status === 'pending').length, qOpen = inq.filter(q => q.status === 'open').length;
-  $('stat').innerHTML = `<div><b>${up.filter(i => i.date === tKey).length}</b>오늘</div><div><b>${up.filter(i => i.date <= wkK).length}</b>7일 안</div><div class="${pend ? 'hot' : ''}"><b>${pend}</b>입금 대기</div><div class="${qOpen ? 'hot' : ''}"><b>${qOpen}</b>문의 대기</div>`;
+  $('stat').innerHTML = `<div><b>${up.filter(i => i.date === tKey).length}</b>오늘</div><div><b>${up.filter(i => i.date <= wkK).length}</b>7일 안</div><div class="${pend ? 'hot' : ''}"><b>${pend}</b>입금 대기</div>${refunds.size ? `<div class="hot"><b>${refunds.size}</b>환불 대기</div>` : ''}<div class="${qOpen ? 'hot' : ''}"><b>${qOpen}</b>문의 대기</div>`;
   $('admBadge').hidden = !(pend || qOpen);
   for (const b of $('admTabs').querySelectorAll('[data-at]')) b.setAttribute('aria-pressed', b.dataset.at === admTab);
   if (admLast !== admTab) { admTools(); admLast = admTab; }
@@ -548,6 +569,7 @@ $('admBody').addEventListener('click', async e => {
     else if (b.dataset.open) { $('bk-' + b.dataset.open)?.scrollIntoView({ block: 'center' }); }
     else if (b.dataset.af) { admF = b.dataset.af; drawAdmin(); }
     else if (b.dataset.blhist) { admTab = 'all'; admQ = b.dataset.blhist; admF = 'all'; drawAdmin(); }
+    else if (b.dataset.refunded) dlg('환불을 보냈나요?', '<p>환불 완료로 표시하고, 보관하던 계좌 정보는 지워요.</p>', [{ t: '아직이요' }, { t: '보냈어요', cls: 'main', fn: async () => { try { await updateDoc(doc(db, 'bookings', b.dataset.refunded), { refundedAt: Date.now() }); await deleteDoc(doc(db, 'refund', b.dataset.refunded)).catch(() => { }); } catch { oops(); } } }]);
     else if (b.dataset.paid) await updateDoc(doc(db, 'bookings', b.dataset.paid), { status: 'booked', paidAt: Date.now() });
     else if (b.dataset.acancel) { const it = all.find(x => x.bid === b.dataset.acancel); cancel(it.bid, it, true); }
     else if (b.dataset.photos) {
@@ -596,6 +618,7 @@ function startAdmin() {
   admSubs.push(onSnapshot(collection(db, 'bookings'), s => { all = s.docs.map(d => ({ bid: d.id, ...d.data() })); drawAdmin(); }, () => oops('예약 목록을 불러오지 못했어요. firestore.rules 의 관리자 이메일을 확인해 주세요.')));
   admSubs.push(onSnapshot(collection(db, 'bl'), s => { bl = new Map(s.docs.map(d => [d.id, d.data()])); drawAdmin(); }, () => { }));
   let firstQ = true, firstB = true;
+  admSubs.push(onSnapshot(collection(db, 'refund'), s => { refunds = new Map(s.docs.map(d => [d.id, d.data()])); drawAdmin(); }, () => { }));
   admSubs.push(onSnapshot(collection(db, 'inqContact'), s => { inqCt = new Map(s.docs.map(d => [d.id, d.data().contact])); drawAdmin(); }, () => { }));
   admSubs.push(onSnapshot(collection(db, 'inquiries'), s => {
     inq = s.docs.map(d => ({ qid: d.id, ...d.data() }));

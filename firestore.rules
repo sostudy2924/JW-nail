@@ -15,7 +15,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if request.resource.data.keys().hasOnly(['bid', 'date'])
         && existsAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bid))
-        && bookingAfter(request.resource.data.bid).data.slot == sid;
+        && sid in bookingAfter(request.resource.data.bid).data.slots;
       allow delete: if isAdmin()
         || bookingAfter(resource.data.bid).data.status == 'cancelled';
     }
@@ -26,6 +26,8 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if bid.size() >= 12
         && request.resource.data.status == 'pending'
+        && request.resource.data.slots is list && request.resource.data.slots.size() <= 8
+        && request.resource.data.slots[0] == request.resource.data.slot
         && request.resource.data.slot == request.resource.data.date + '_' + request.resource.data.time.replace(':', '')
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20

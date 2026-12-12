@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=4';
+import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=5';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,18 +15,19 @@ const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; return [...cr
 
 // [id, 분류, 이름, 설명, 가격, 젤 시술 여부, 시술시간]
 const SVC = [
-  ['h-care', '네일', '기본케어', '큐티클 관리 + 영양제', 15000, 0, '30분'],
-  ['h-one', '네일', '젤 원컬러', '기본 케어 후 원하는 젤 컬러 한 가지로 발라드려요.', 25000, 1, '1시간'],
-  ['h-mag', '네일', '자석젤', '자석으로 반짝이는 결을 살린 젤 네일이에요.', 30000, 1, '1시간'],
-  ['h-grad', '네일', '그라데이션 · 프렌치', '은은한 그라데이션이나 프렌치 라인으로 마무리해요.', 40000, 1, '1시간 30분'],
-  ['f-care', '페디', '기본케어', '큐티클 관리 + 영양제', 25000, 0, '40분'],
-  ['f-one', '페디', '젤 원컬러', '기본 케어 후 원하는 젤 컬러 한 가지로 발라드려요.', 35000, 1, '1시간'],
-  ['f-mag', '페디', '자석젤', '자석으로 반짝이는 결을 살린 젤 페디예요.', 40000, 1, '1시간'],
-  ['f-grad', '페디', '그라데이션 · 프렌치', '은은한 그라데이션이나 프렌치 라인으로 마무리해요.', 50000, 1, '1시간 30분']
+  ['h-care', '네일', '기본케어', '큐티클 관리 + 영양제', 15000, 0, '30분', 30],
+  ['h-one', '네일', '젤 원컬러', '기본 케어 후 원하는 젤 컬러 한 가지로 발라드려요.', 25000, 1, '1시간', 60],
+  ['h-mag', '네일', '자석젤', '자석으로 반짝이는 결을 살린 젤 네일이에요.', 30000, 1, '1시간', 60],
+  ['h-grad', '네일', '그라데이션 · 프렌치', '은은한 그라데이션이나 프렌치 라인으로 마무리해요.', 40000, 1, '2시간 정도', 120],
+  ['f-care', '페디', '기본케어', '큐티클 관리 + 영양제', 25000, 0, '30분', 30],
+  ['f-one', '페디', '젤 원컬러', '기본 케어 후 원하는 젤 컬러 한 가지로 발라드려요.', 35000, 1, '1시간', 60],
+  ['f-mag', '페디', '자석젤', '자석으로 반짝이는 결을 살린 젤 페디예요.', 40000, 1, '1시간', 60],
+  ['f-grad', '페디', '그라데이션 · 프렌치', '은은한 그라데이션이나 프렌치 라인으로 마무리해요.', 50000, 1, '2시간 정도', 120]
 ];
+const REMOVE_MIN = 30; // 제거 시간
 const svcName = id => { const s = SVC.find(x => x[0] === id); return s ? `[${s[1]}] ${s[2]}` : ''; };
 const svcList = it => (Array.isArray(it.svc) ? it.svc : [it.svc]).map(svcName).filter(Boolean).join(' + ');
-const OPT = [['self', '자샵 제거', '젤 시술과 함께면 무료', 10000, 'tog'], ['other', '타샵 제거', '다른 샵에서 한 젤 제거', 15000, 'tog'], ['cubic', '큐빅 · 파츠', '종류 · 개수에 따라 달라요 · 개당', 3000, 'cnt', '3,000원~'], ['wrap', '랩핑', '1개당', 5000, 'cnt'], ['ext', '연장', '1개당', 10000, 'cnt']];
+const OPT = [['self', '자샵 제거', '젤 시술과 함께면 무료 · 약 30분', 10000, 'tog'], ['other', '타샵 제거', '다른 샵에서 한 젤 제거 · 약 30분', 15000, 'tog'], ['cubic', '큐빅 · 파츠', '종류 · 개수에 따라 달라요 · 개당', 3000, 'cnt', '3,000원~'], ['wrap', '랩핑', '1개당', 5000, 'cnt'], ['ext', '연장', '1개당', 10000, 'cnt']];
 const LOC = [['ns-room', '논산 · 장소 대여', 'Nonsan / Rented Space', 8000], ['ns-home', '논산 · 집', 'Nonsan / Home', 4000], ['dj', '대전', 'Daejeon', 15000]];
 const TIMES = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
 const name = (arr, id) => (arr.find(x => x[0] === id) || [])[1] || '';
@@ -50,11 +51,11 @@ const addMy = id => { try { const l = myIds(); if (!l.includes(id)) localStorage
 const ART = '<b>디자인 아트</b>는 디자인에 따라 추가 비용이 달라요.';
 const li = (n, v, sub = '', em = '') => `<li><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}${em ? `<em>${em}</em>` : ''}</span><span class="ld"></span><span class="v">${v}</span></li>`;
 const num = n => Number(n).toLocaleString('ko-KR');
-const svcBlock = cat => `<ul>${SVC.filter(s => s[1] === cat).map(s => li(s[2], num(s[4]), s[0].endsWith('care') ? s[3] : '')).join('')}</ul><p class="foot">${ART} 원하는 디자인을 예약할 때 적어주세요.</p>`;
+const svcBlock = cat => `<ul>${SVC.filter(s => s[1] === cat).map(s => li(s[2], num(s[4]), s[0].endsWith('care') ? s[3] : '')).join('')}</ul><p class="foot">${ART} 원하는 디자인을 예약할 때 적어주세요.<br>시술시간은 원컬러 약 1시간, 아트 약 2시간, 제거만 약 30분이에요.</p>`;
 const MENU = {
   nail: () => `<h3>네일<span>NAIL</span></h3>${svcBlock('네일')}`,
   pedi: () => `<h3>페디<span>PEDI</span></h3>${svcBlock('페디')}`,
-  extra: () => `<h3>제거<span>REMOVAL</span></h3><ul>${li('자샵제거', '10,000', '', '젤 시술 시 무료')}${li('타샵제거', '15,000')}</ul>
+  extra: () => `<h3>제거<span>REMOVAL</span></h3><ul>${li('자샵제거', '10,000', '', '젤 시술 시 무료')}${li('타샵제거', '15,000')}</ul><p class="foot">제거만 받으면 약 30분 걸려요.</p>
     <h3>추가 메뉴<span>OPTION</span></h3><ul>${li('큐빅 · 파츠', '3,000~', '종류 · 개수에 따라 달라요')}${li('랩핑 1ea', '5,000')}${li('연장 1ea', '10,000')}</ul>`,
   visit: () => `<h3>출장비<span>VISIT FEE</span></h3><ul>${LOC.map(l => li(l[1], num(l[3]))).join('')}</ul><p class="foot">출장 네일 시 <b>원하는 디자인과 요청사항</b>을 미리 알려주세요.</p>`,
   all: () => `<a href="menu.jpg" target="_blank" rel="noopener"><img class="menu-pic" src="menu.jpg" alt="Jw nail 전체 가격표"></a>`
@@ -97,6 +98,12 @@ function calc(st = S) {
 const slotId = (d, t) => `${d}_${t.replace(':', '')}`;
 const taken = (d, t) => slots.has(slotId(d, t));
 const fullDay = d => TIMES.every(t => taken(d, t));
+// 고른 시술 시간(분) → 막을 1시간 칸 수
+const mins = (st = S) => Object.values(st.sv).filter(Boolean).reduce((m, id) => m + (SVC.find(s => s[0] === id)?.[7] || 0), 0) + ((st.q.self || st.q.other) ? REMOVE_MIN : 0);
+const needSlots = () => Math.max(1, Math.ceil(mins() / 60));
+const slotsFor = (d, t, n = needSlots()) => { const i = TIMES.indexOf(t); if (i < 0 || i + n > TIMES.length) return null; return TIMES.slice(i, i + n).map(x => slotId(d, x)); };
+const canStart = (d, t) => { const l = slotsFor(d, t); return !!l && l.every(id => !slots.has(id)); };
+const durTxt = m => m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`;
 function drawCal() {
   const { y, m } = view; const first = new Date(y, m, 1); const n = new Date(y, m + 1, 0).getDate();
   $('calT').textContent = `${y}년 ${m + 1}월`;
@@ -115,7 +122,9 @@ function drawCal() {
 }
 function drawTimes() {
   if (!S.date) { $('times').innerHTML = '<p class="muted" style="grid-column:1/-1;margin:0">날짜를 먼저 골라주세요.</p>'; return; }
-  $('times').innerHTML = TIMES.map(t => `<button data-time="${t}" aria-pressed="${S.time === t}" ${taken(S.date, t) ? `disabled aria-label="${t} 마감"` : ''}>${t}</button>`).join('');
+  if (S.time && !canStart(S.date, S.time)) S.time = null;
+  $('times').innerHTML = TIMES.map(t => `<button data-time="${t}" aria-pressed="${S.time === t}" ${canStart(S.date, t) ? '' : `disabled aria-label="${t} 예약 불가"`}>${t}</button>`).join('') +
+    (mins() ? `<p class="muted" style="grid-column:1/-1;margin:4px 0 0">고른 시술은 약 ${durTxt(mins())} 걸려서, 이어지는 시간이 비어 있는 시작 시간만 고를 수 있어요.</p>` : '');
 }
 $('prev').onclick = () => { view.m--; if (view.m < 0) { view.m = 11; view.y--; } drawCal(); };
 $('next').onclick = () => { view.m++; if (view.m > 11) { view.m = 0; view.y++; } drawCal(); };
@@ -151,7 +160,7 @@ document.addEventListener('change', async e => {
 
 /* ---------- summary bar ---------- */
 function sync() {
-  drawSvc();
+  drawSvc(); drawTimes();
   for (const b of document.querySelectorAll('[data-loc]')) b.setAttribute('aria-pressed', b.dataset.loc === S.loc);
   for (const b of document.querySelectorAll('[data-tog]')) b.setAttribute('aria-pressed', !!S.q[b.dataset.tog]);
   for (const o of OPT) if (o[4] === 'cnt') $('q-' + o[0]).textContent = S.q[o[0]] || 0;
@@ -159,7 +168,7 @@ function sync() {
   $('p-self').textContent = g ? '무료' : '+' + won(10000);
   const { items, sum } = calc();
   $('sumAmt').textContent = won(sum);
-  const miss = !S.sv.네일 && !S.sv.페디 ? '시술 메뉴를 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : !S.date ? '날짜를 골라주세요' : !S.time ? '시간을 골라주세요' : '';
+  const miss = !S.sv.네일 && !S.sv.페디 && !S.q.self && !S.q.other ? '시술 메뉴나 제거를 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : !S.date ? '날짜를 골라주세요' : !S.time ? '시간을 골라주세요' : '';
   $('sumTxt').textContent = miss || items.map(i => i[0]).join(' · ') + ` · ${fmtD(S.date)} ${S.time}`;
   $('go').disabled = !!miss || !ready || busy;
   $('go').textContent = busy ? '예약 중…' : '예약하기';
@@ -209,25 +218,25 @@ function validate() {
 }
 $('go').onclick = () => {
   if (!validate()) return;
-  dlg('이대로 예약할까요?', `<div class="row"><span>일시</span><span>${fmtD(S.date)} ${S.time}</span></div>${sumRows(S)}${dep() ? `<div class="row pay-d"><span>예약금 (입금 후 확정)</span><span>${won(Math.min(dep(), calc().sum))}</span></div><p class="muted">예약금은 시술 금액에서 빼드려요.</p>` : ''}${S.q.cubic ? '<p class="muted">큐빅 · 파츠는 종류와 개수에 따라 금액이 달라질 수 있어요.</p>' : ''}`,
+  dlg('이대로 예약할까요?', `<div class="row"><span>일시</span><span>${fmtD(S.date)} ${S.time}</span></div><div class="row"><span>예상 시술시간</span><span>약 ${durTxt(mins())}</span></div>${sumRows(S)}${dep() ? `<div class="row pay-d"><span>예약금 (입금 후 확정)</span><span>${won(Math.min(dep(), calc().sum))}</span></div><p class="muted">예약금은 시술 금액에서 빼드려요.</p>` : ''}${S.q.cubic ? '<p class="muted">큐빅 · 파츠는 종류와 개수에 따라 금액이 달라질 수 있어요.</p>' : ''}`,
     [{ t: '다시 고르기' }, { t: '예약하기', cls: 'main', fn: submit }]);
 };
 async function submit() {
   busy = true; sync();
-  const bid = newId(), sid = slotId(S.date, S.time);
+  const bid = newId(), sid = slotId(S.date, S.time), sl = slotsFor(S.date, S.time);
   const nm = $('nm').value.trim(), ph = $('ph').value.trim();
-  const item = { svc: Object.values(S.sv).filter(Boolean), loc: S.loc, q: { ...S.q }, date: S.date, time: S.time, slot: sid, name: nm, phone: ph, phoneKey: ph.replace(/\D/g, ''), design: $('ds').value.trim(), photoCount: S.photos.length, total: calc().sum, deposit: Math.min(dep(), calc().sum), status: 'pending', at: Date.now() };
+  const item = { svc: Object.values(S.sv).filter(Boolean), loc: S.loc, q: { ...S.q }, date: S.date, time: S.time, slot: sid, slots: sl, mins: mins(), name: nm, phone: ph, phoneKey: ph.replace(/\D/g, ''), design: $('ds').value.trim(), photoCount: S.photos.length, total: calc().sum, deposit: Math.min(dep(), calc().sum), status: 'pending', at: Date.now() };
   try {
     const b = writeBatch(db);
     b.set(doc(db, 'bookings', bid), item);
-    b.set(doc(db, 'slots', sid), { bid, date: S.date });
+    for (const x of sl) b.set(doc(db, 'slots', x), { bid, date: S.date });
     await b.commit();
   } catch (e) {
     busy = false; sync();
-    if (taken(S.date, S.time) || e?.code === 'permission-denied') {
+    if (sl.some(x => slots.has(x)) || e?.code === 'permission-denied') {
       // 이미 찼는지 다시 확인
-      const s = await getDoc(doc(db, 'slots', sid)).catch(() => null);
-      if (s?.exists()) { S.time = null; drawTimes(); return dlg('예약하지 못했어요', '<p>방금 다른 분이 이 시간을 예약했어요. 다른 시간을 골라주세요.</p>', [{ t: '확인', cls: 'main' }]); }
+      const ss = await Promise.all(sl.map(x => getDoc(doc(db, 'slots', x)).catch(() => null)));
+      if (ss.some(s => s?.exists())) { S.time = null; drawTimes(); return dlg('예약하지 못했어요', '<p>방금 다른 분이 이 시간을 예약했어요. 다른 시간을 골라주세요.</p>', [{ t: '확인', cls: 'main' }]); }
       return dlg('예약하지 못했어요', '<p>이 번호로는 지금 예약할 수 없어요. 궁금한 점은 가게에 직접 문의해 주세요.</p>', [{ t: '확인', cls: 'main' }]);
     }
     return oops('인터넷 연결을 확인하고 다시 시도해 주세요.');
@@ -252,7 +261,7 @@ function cancel(bid, it, byAdmin) {
         try {
           const b = writeBatch(db);
           b.update(doc(db, 'bookings', bid), { status: 'cancelled', cancelledAt: Date.now(), by: byAdmin ? 'admin' : 'me' });
-          b.delete(doc(db, 'slots', it.slot || slotId(it.date, it.time)));
+          for (const x of (it.slots || [it.slot || slotId(it.date, it.time)])) b.delete(doc(db, 'slots', x));
           await b.commit();
           if (mine.has(bid)) mine.set(bid, { ...mine.get(bid), status: 'cancelled', by: byAdmin ? 'admin' : 'me' });
           drawMine();

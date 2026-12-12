@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=21';
+import * as CFG from './config.js?v=22';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -601,7 +601,7 @@ function startAdmin() {
 }
 function stopAdmin() {
   admin = false; admSubs.forEach(f => f()); admSubs = []; all = []; bl = new Map();
-  $('adminTab').hidden = true; $('admTools').innerHTML = $('admList').innerHTML = ''; admLast = ''; inq = []; $('admBadge').hidden = true; if (location.hash === '#admin') location.hash = 'menu'; onScroll();
+  $('adminTab').hidden = true; $('admTools').innerHTML = $('admList').innerHTML = ''; admLast = ''; inq = []; $('admBadge').hidden = true; if (authReady && location.hash === '#admin') location.hash = 'menu'; onScroll();
 }
 function login(err = '') {
   dlg('예약 관리', `<label class="f" for="pwIn">관리 비밀번호</label><input class="t" type="password" id="pwIn" autocomplete="current-password">${err ? `<p class="err">${err}</p>` : ''}<p><button class="adm-link" id="pwReset" style="padding:8px 0">비밀번호를 잊었어요</button></p>`,
@@ -623,7 +623,7 @@ function login(err = '') {
   $('pwIn').onkeydown = e => { if (e.key === 'Enter') $('dlgActs').querySelectorAll('button')[1].click(); };
   $('pwReset').onclick = async () => { try { await sendPasswordResetEmail(auth, ADMIN_EMAIL); login('관리자 이메일로 비밀번호 재설정 메일을 보냈어요.'); } catch { login('메일을 보내지 못했어요.'); } };
 }
-$('admLink').onclick = () => { if (admin) location.hash = 'admin'; else if (auth) login(); };
+let authReady = false, loginAsked = false;
 $('lock').onclick = () => signOut(auth);
 
 /* ---------- clicks ---------- */
@@ -650,7 +650,13 @@ const PAGES = ['menu', 'book', 'mine', 'ask', 'admin', 'info'];
 let page = '';
 function onScroll() {
   let p = location.hash.slice(1);
-  if (!PAGES.includes(p) || (p === 'admin' && !admin)) p = 'menu';
+  if (p !== 'admin') loginAsked = false;
+  if (p === 'admin' && !admin) {
+    // 관리자 주소(#admin)로 들어오면 로그인 창을 띄워요
+    if (authReady && auth && !loginAsked) { loginAsked = true; login(); }
+    p = 'menu';
+  }
+  if (!PAGES.includes(p)) p = 'menu';
   for (const id of PAGES) $(id).hidden = id !== p;
   tabs.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + p));
   $('bar').hidden = p !== 'book';
@@ -680,7 +686,7 @@ if (firebaseConfig.apiKey.startsWith('여기')) {
     drawCal(); drawTimes(); sync();
   }, () => gate('<b>예약 정보를 불러오지 못했어요</b>잠시 뒤 새로고침해 주세요.'));
   onSnapshot(collection(db, 'closed'), s => { closed = new Set(s.docs.map(d => d.id)); drawCal(); drawAdmin(); }, () => { });
-  onAuthStateChanged(auth, u => { if (u && u.email === ADMIN_EMAIL) startAdmin(); else stopAdmin(); });
+  onAuthStateChanged(auth, u => { if (u && u.email === ADMIN_EMAIL) startAdmin(); else stopAdmin(); authReady = true; onScroll(); });
   loadMine(); watchPub();
   for (const id of lsGet(MYQ, '[]')) watchQ(id);
   syncNotifyBtns();

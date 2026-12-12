@@ -57,6 +57,20 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // 문의: 문의번호를 아는 사람만 한 건씩 열람, 목록·답변은 관리자만
+    match /inquiries/{qid} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if qid.size() >= 12
+        && request.resource.data.keys().hasOnly(['name', 'contact', 'bid', 'text', 'at', 'status'])
+        && request.resource.data.status == 'open'
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20
+        && request.resource.data.contact is string && request.resource.data.contact.size() > 0 && request.resource.data.contact.size() <= 40
+        && request.resource.data.bid is string && request.resource.data.bid.size() <= 12
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000;
+      allow update, delete: if isAdmin();
+    }
+
     // 휴무일: 누구나 읽기, 관리자만 쓰기
     match /closed/{d} {
       allow read: if true;

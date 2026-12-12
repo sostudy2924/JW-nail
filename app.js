@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=16';
+import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=18';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -282,9 +282,22 @@ const detail = it => {
 const isPast = it => it.date < tKey;
 const chip = it => it.status === 'cancelled' ? `<span class="chip">${it.by === 'admin' ? '가게에서 취소' : '취소됨'}</span>` : isPast(it) ? '<span class="chip">지난 예약</span>' : it.status === 'pending' ? '<span class="chip wait">입금 대기</span>' : '<span class="chip ok">예약 확정</span>';
 const watched = new Set();
+function drawMineBadge() {
+  let on = false; try { on = localStorage.getItem('jw-mine-new') === '1'; } catch { }
+  if (page === 'mine') { on = false; try { localStorage.removeItem('jw-mine-new'); } catch { } }
+  $('mineBadge').hidden = !on;
+}
 function watchMine(id) {
   if (watched.has(id) || watched.size >= 30) return; watched.add(id);
-  onSnapshot(doc(db, 'bookings', id), s => { if (s.exists()) { mine.set(id, s.data()); drawMine(); } }, () => { });
+  onSnapshot(doc(db, 'bookings', id), s => {
+    if (!s.exists()) return;
+    const prev = mine.get(id), d = s.data();
+    if (prev && prev.status === 'pending' && d.status === 'booked') {
+      notify('입금이 확인됐어요', `${fmtD(d.date)} ${d.time} 예약이 확정됐어요.`, 'mine');
+      try { localStorage.setItem('jw-mine-new', '1'); } catch { }
+    }
+    mine.set(id, d); drawMine(); drawMineBadge();
+  }, () => { });
 }
 async function loadMine() {
   if (!db) return;
@@ -307,6 +320,68 @@ $('findBtn').onclick = async () => {
     if (!s.exists()) return dlg('예약을 찾지 못했어요', '<p>번호를 다시 확인해 주세요.</p>', [{ t: '확인', cls: 'main' }]);
     mine.set(id, s.data()); addMy(id); watchMine(id); $('findIn').value = ''; drawMine();
   } catch { oops(); }
+};
+
+/* ---------- 알림 ---------- */
+let swReg = null;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => { });
+const canNotify = () => 'Notification' in window;
+function syncNotifyBtns() {
+  for (const b of document.querySelectorAll('#qNotify,[data-notify]')) {
+    const st = canNotify() ? Notification.permission : 'unsupported';
+    b.textContent = st === 'granted' ? '알림 켜짐' : st === 'denied' ? '알림 차단됨' : st === 'unsupported' ? '지원 안 됨' : '알림 켜기';
+    b.disabled = st !== 'default';
+  }
+}
+async function askNotify() {
+  if (!canNotify()) return dlg('알림을 쓸 수 없어요', '<p>이 브라우저는 알림을 지원하지 않아요. 아이폰은 사파리에서 <b>공유 → 홈 화면에 추가</b>로 앱처럼 연 다음 켤 수 있어요.</p>', [{ t: '확인', cls: 'main' }]);
+  try { await Notification.requestPermission(); } catch { }
+  syncNotifyBtns();
+}
+function notify(title, body, tab) {
+  document.title = '(새 알림) Jw nail 예약';
+  if (!canNotify() || Notification.permission !== 'granted') return;
+  const opt = { body, tag: 'jw-' + Date.now(), data: { hash: tab || '' } };
+  try { if (swReg) swReg.showNotification(title, opt); else new Notification(title, opt); } catch { }
+}
+addEventListener('focus', () => { document.title = 'Jw nail 예약'; });
+
+/* ---------- 문의 (손님) ---------- */
+const MYQ = 'jw-nail-q', SEENQ = 'jw-nail-q-seen';
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch { return JSON.parse(d); } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
+const myQ = new Map(); const watchedQ = new Set(); let inq = [];
+function watchQ(id) {
+  if (watchedQ.has(id) || watchedQ.size >= 30 || !db) return; watchedQ.add(id);
+  let first = true;
+  onSnapshot(doc(db, 'inquiries', id), s => {
+    if (!s.exists()) return;
+    const prev = myQ.get(id), d = s.data(); myQ.set(id, d);
+    if (!first && d.reply && (!prev || prev.replyAt !== d.replyAt)) notify('문의에 답변이 왔어요', String(d.reply).slice(0, 80), 'ask');
+    first = false; drawAsk();
+  }, () => { });
+}
+function markSeen() { const seen = lsGet(SEENQ, '{}'); for (const [id, q] of myQ) if (q.replyAt) seen[id] = q.replyAt; lsSet(SEENQ, seen); drawAskBadge(); }
+function drawAskBadge() { const seen = lsGet(SEENQ, '{}'); $('askBadge').hidden = ![...myQ].some(([id, q]) => q.replyAt && seen[id] !== q.replyAt); }
+function drawAsk() {
+  const l = [...myQ].sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  $('askList').innerHTML = l.length ? l.map(([id, q]) => `<div class="qa"><div class="bk-h"><strong>${new Date(q.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong><span class="chip ${q.reply ? 'ok' : 'wait'}">${q.reply ? '답변 완료' : '답변 대기'}</span></div>
+    <p class="q">${esc(q.text)}</p>${q.reply ? `<p class="a"><b>Jw nail 답변</b>${esc(q.reply)}</p>` : '<p class="muted" style="margin:8px 0 0">확인하고 답변드릴게요.</p>'}</div>`).join('') : '<p class="empty">이 기기에서 보낸 문의가 없어요.</p>';
+  if (page === 'ask') markSeen(); else drawAskBadge();
+}
+$('qNotify').onclick = askNotify;
+$('qSend').onclick = async () => {
+  const nm = $('qNm').value.trim(), ct = $('qCt').value.trim(), tx = $('qTx').value.trim(), bidv = $('qBid').value.trim().toLowerCase();
+  if (!nm || !ct || !tx) return dlg('내용을 확인해 주세요', `<p>${!nm ? '이름, ' : ''}${!ct ? '연락처, ' : ''}${!tx ? '문의 내용' : ''}을 적어주세요.</p>`.replace(', 을', '을'), [{ t: '확인', cls: 'main' }]);
+  if (!db) return oops('아직 연결 전이에요.');
+  const id = newId(); $('qSend').disabled = true;
+  try {
+    await setDoc(doc(db, 'inquiries', id), { name: nm, contact: ct, bid: /^[a-z0-9]{12}$/.test(bidv) ? bidv : '', text: tx, at: Date.now(), status: 'open' });
+    lsSet(MYQ, [...lsGet(MYQ, '[]'), id].slice(-30)); watchQ(id);
+    $('qTx').value = ''; $('qBid').value = '';
+    dlg('문의를 보냈어요', '<p>답변이 오면 아래 <b>내 문의</b>에 나와요. 알림을 켜두면 사이트가 열려 있을 때 알려드려요.</p>', [{ t: '확인', cls: 'main' }]);
+  } catch { oops(); }
+  $('qSend').disabled = false;
 };
 
 /* ---------- admin ---------- */
@@ -340,6 +415,7 @@ function admTools() {
     <label class="f" for="blNm">이름 (선택)</label><input class="t" id="blNm" maxlength="20">
     <label class="f" for="blWhy">사유 (선택)</label><input class="t" id="blWhy" maxlength="100" placeholder="예: 연락 없이 노쇼">
     <button class="btn main" id="blAdd" style="margin-top:12px;width:100%">블랙리스트에 추가</button></details>`;
+  else if (admTab === 'ask') t.innerHTML = `<div class="notify-row" style="margin:0 0 12px"><span>새 예약·문의가 오면 알림 받기</span><button class="btn sm" data-notify="1">알림 켜기</button></div>`;
   else if (admTab === 'off') t.innerHTML = `<div class="off-wd"><h3>요일로 한 번에</h3>
     <div class="adm-tabs sm" id="offWd">${[...WD].map((w, i) => `<button data-wd="${i}" aria-pressed="${offWd.has(i)}">${w}</button>`).join('')}</div>
     <div class="inl"><select class="t" id="offMon" aria-label="기간"><option value="1">앞으로 1개월</option><option value="3" selected>앞으로 3개월</option><option value="6">앞으로 6개월</option><option value="12">앞으로 1년</option></select><button class="btn main" id="offWdAdd">휴무로 지정</button></div></div>
@@ -376,8 +452,9 @@ function drawAdmin() {
   if (!admin) return;
   const up = all.filter(i => active(i) && !isPast(i)).sort(byTime);
   const wk = new Date(today); wk.setDate(wk.getDate() + 7); const wkK = kd(wk);
-  const pend = up.filter(i => i.status === 'pending').length;
-  $('stat').innerHTML = `<div><b>${up.filter(i => i.date === tKey).length}</b>오늘</div><div><b>${up.filter(i => i.date <= wkK).length}</b>7일 안</div><div class="${pend ? 'hot' : ''}"><b>${pend}</b>입금 대기</div><div><b>${bl.size}</b>블랙리스트</div>`;
+  const pend = up.filter(i => i.status === 'pending').length, qOpen = inq.filter(q => q.status === 'open').length;
+  $('stat').innerHTML = `<div><b>${up.filter(i => i.date === tKey).length}</b>오늘</div><div><b>${up.filter(i => i.date <= wkK).length}</b>7일 안</div><div class="${pend ? 'hot' : ''}"><b>${pend}</b>입금 대기</div><div class="${qOpen ? 'hot' : ''}"><b>${qOpen}</b>문의 대기</div>`;
+  $('admBadge').hidden = !(pend || qOpen);
   for (const b of $('admTabs').querySelectorAll('[data-at]')) b.setAttribute('aria-pressed', b.dataset.at === admTab);
   if (admLast !== admTab) { admTools(); admLast = admTab; }
   const L = $('admList');
@@ -400,6 +477,15 @@ function drawAdmin() {
         <div class="acts">${h.length ? `<button class="btn sm" data-blhist="${esc(k)}">예약 기록 보기</button>` : ''}<button class="btn sm" data-bl="${esc(k)}">해제</button></div></div>`;
     });
     L.innerHTML = `<p class="muted">${bl.size}명 · 블랙리스트 번호로는 새 예약이 저장되지 않아요.</p>` + (rows.join('') || '<p class="empty">등록된 번호가 없어요. 예약 카드의 <b>블랙리스트</b> 버튼이나 위의 직접 추가로 등록할 수 있어요.</p>');
+  }
+  else if (admTab === 'ask') {
+    const l = [...inq].sort((a, b) => (a.status === 'open') - (b.status === 'open') || 0).sort((a, b) => (b.status === 'open') - (a.status === 'open') || (b.at || 0) - (a.at || 0));
+    syncNotifyBtns();
+    L.innerHTML = `<p class="muted">답변 대기 ${inq.filter(q => q.status === 'open').length}건 · 전체 ${inq.length}건</p>` + (l.length ? l.map(q => `<div class="qa"><div class="bk-h"><strong>${esc(q.name)}</strong><span class="chip ${q.status === 'open' ? 'wait' : 'ok'}">${q.status === 'open' ? '답변 대기' : '답변 완료'}</span></div>
+      <p class="muted">${/^[\d-]+$/.test(q.contact) ? `<a class="tel" href="tel:${esc(q.contact.replace(/\D/g, ''))}">${esc(q.contact)}</a>` : esc(q.contact)}${q.bid ? ` · 예약번호 ${esc(q.bid)}` : ''} · ${new Date(q.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+      <p class="q">${esc(q.text)}</p>
+      <textarea id="rep-${esc(q.qid)}" maxlength="1000" placeholder="답변을 적어주세요">${esc(q.reply || '')}</textarea>
+      <div class="acts"><button class="btn sm main" data-reply="${esc(q.qid)}">${q.reply ? '답변 수정' : '답변 보내기'}</button><button class="btn sm danger" data-qdel="${esc(q.qid)}">삭제</button></div></div>`).join('') : '<p class="empty">아직 들어온 문의가 없어요.</p>');
   }
   else {
     const { y, m } = admView; const first = new Date(y, m, 1); const n = new Date(y, m + 1, 0).getDate();
@@ -448,6 +534,9 @@ $('admBody').addEventListener('click', async e => {
       await setDoc(doc(db, 'bl', k), { name: $('blNm').value.trim(), why: $('blWhy').value.trim(), at: Date.now() });
       $('blPh').value = $('blNm').value = $('blWhy').value = '';
     }
+    else if (b.dataset.notify) { await askNotify(); }
+    else if (b.dataset.reply) { const v = $('rep-' + b.dataset.reply).value.trim(); if (!v) return; await updateDoc(doc(db, 'inquiries', b.dataset.reply), { reply: v, replyAt: Date.now(), status: 'answered' }); }
+    else if (b.dataset.qdel) { const id = b.dataset.qdel; dlg('문의를 삭제할까요?', '<p>삭제하면 되돌릴 수 없어요.</p>', [{ t: '그만두기' }, { t: '삭제하기', cls: 'main', fn: () => deleteDoc(doc(db, 'inquiries', id)).catch(() => oops()) }]); }
     else if (b.dataset.wd) { const w = +b.dataset.wd; offWd.has(w) ? offWd.delete(w) : offWd.add(w); drawAdmin(); }
     else if (b.dataset.osel) { const k = b.dataset.osel; offSel.has(k) ? offSel.delete(k) : offSel.add(k); drawAdmin(); }
     else if (b.id === 'offSelClear') { offSel.clear(); drawAdmin(); }
@@ -472,11 +561,21 @@ function startAdmin() {
   admin = true; $('adminTab').hidden = false;
   admSubs.push(onSnapshot(collection(db, 'bookings'), s => { all = s.docs.map(d => ({ bid: d.id, ...d.data() })); drawAdmin(); }, () => oops('예약 목록을 불러오지 못했어요. firestore.rules 의 관리자 이메일을 확인해 주세요.')));
   admSubs.push(onSnapshot(collection(db, 'bl'), s => { bl = new Map(s.docs.map(d => [d.id, d.data()])); drawAdmin(); }, () => { }));
+  let firstQ = true, firstB = true;
+  admSubs.push(onSnapshot(collection(db, 'inquiries'), s => {
+    inq = s.docs.map(d => ({ qid: d.id, ...d.data() }));
+    if (!firstQ) for (const c of s.docChanges()) if (c.type === 'added' && !c.doc.metadata.hasPendingWrites) notify('새 문의가 왔어요', `${c.doc.data().name}님: ${String(c.doc.data().text).slice(0, 60)}`, 'admin');
+    firstQ = false; drawAdmin();
+  }, () => { }));
+  admSubs.push(onSnapshot(collection(db, 'bookings'), s => {
+    if (!firstB) for (const c of s.docChanges()) if (c.type === 'added' && !c.doc.metadata.hasPendingWrites) { const b = c.doc.data(); notify('새 예약이 들어왔어요', `${b.name}님 · ${fmtD(b.date)} ${b.time}`, 'admin'); }
+    firstB = false;
+  }, () => { }));
   drawAdmin(); onScroll();
 }
 function stopAdmin() {
   admin = false; admSubs.forEach(f => f()); admSubs = []; all = []; bl = new Map();
-  $('adminTab').hidden = true; $('admBody').innerHTML = ''; if (location.hash === '#admin') location.hash = 'menu'; onScroll();
+  $('adminTab').hidden = true; $('admTools').innerHTML = $('admList').innerHTML = ''; admLast = ''; inq = []; $('admBadge').hidden = true; if (location.hash === '#admin') location.hash = 'menu'; onScroll();
 }
 function login(err = '') {
   dlg('예약 관리', `<label class="f" for="pwIn">관리 비밀번호</label><input class="t" type="password" id="pwIn" autocomplete="current-password">${err ? `<p class="err">${err}</p>` : ''}<p><button class="adm-link" id="pwReset" style="padding:8px 0">비밀번호를 잊었어요</button></p>`,
@@ -521,7 +620,7 @@ $('locEtc').addEventListener('input', () => { S.locEtc = $('locEtc').value.trim(
 
 /* ---------- tabs highlight ---------- */
 const tabs = [...document.querySelectorAll('#tabs a')];
-const PAGES = ['menu', 'book', 'mine', 'admin', 'info'];
+const PAGES = ['menu', 'book', 'mine', 'ask', 'admin', 'info'];
 let page = '';
 function onScroll() {
   let p = location.hash.slice(1);
@@ -531,6 +630,8 @@ function onScroll() {
   $('bar').hidden = p !== 'book';
   document.body.classList.toggle('has-bar', p === 'book');
   if (page && page !== p) $('tabs').scrollIntoView({ block: 'start' });
+  if (p === 'ask') markSeen();
+  drawMineBadge();
   page = p;
 }
 addEventListener('hashchange', onScroll);
@@ -555,4 +656,6 @@ if (firebaseConfig.apiKey.startsWith('여기')) {
   onSnapshot(collection(db, 'closed'), s => { closed = new Set(s.docs.map(d => d.id)); drawCal(); drawAdmin(); }, () => { });
   onAuthStateChanged(auth, u => { if (u && u.email === ADMIN_EMAIL) startAdmin(); else stopAdmin(); });
   loadMine();
+  for (const id of lsGet(MYQ, '[]')) watchQ(id);
+  syncNotifyBtns();
 }

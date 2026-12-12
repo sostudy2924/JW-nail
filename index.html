@@ -53,7 +53,7 @@ h1 small{font-size:14px;font-weight:500;color:var(--sub);margin-left:6px}
   <p class="meta">논산 · 대전 출장 네일 · 100% 사전 예약제</p>
 </header>
 <nav class="tabs" id="tabs" aria-label="페이지 메뉴">
-  <a href="#menu">메뉴</a><a href="#book">예약</a><a href="#mine">내 예약</a><a href="#admin" id="adminTab" hidden>예약 관리</a><a href="#info">안내</a>
+  <a href="#menu">메뉴</a><a href="#book">예약</a><a href="#mine">내 예약<i class="badge" id="mineBadge" hidden></i></a><a href="#ask">문의<i class="badge" id="askBadge" hidden></i></a><a href="#admin" id="adminTab" hidden>예약 관리<i class="badge" id="admBadge" hidden></i></a><a href="#info">안내</a>
 </nav>
 
 <style>
@@ -254,6 +254,16 @@ a.tel{color:var(--ink);font-weight:600}
 .bl-add{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
 .bl-add summary{cursor:pointer;font-weight:600;min-height:28px}
 #admTools .cal-h{margin-bottom:6px}
+.badge{display:inline-block;min-width:8px;height:8px;margin-left:4px;border-radius:99px;background:var(--pk);vertical-align:6px}
+.badge[hidden]{display:none}
+label.f span{color:var(--sub);font-size:13px}
+.notify-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.qa{padding:16px 0;border-bottom:1px solid var(--line)}
+.qa:last-child{border-bottom:0}
+.qa .q{white-space:pre-wrap;margin:6px 0 0}
+.qa .a{white-space:pre-wrap;margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--pk);background:var(--pk-bg);border-radius:0 8px 8px 0;font-size:15px}
+.qa .a b{display:block;font-size:13px;color:var(--pk);margin-bottom:2px}
+.qa textarea{min-height:80px;margin-top:10px}
 .off-wd{border:1px solid var(--line);border-radius:12px;padding:14px 14px 8px;margin-bottom:22px}
 .off-wd h3,.off-h{font-size:16px;margin:0 0 8px}.off-h{margin-top:20px}
 .off-wd .adm-tabs button{min-width:44px}
@@ -274,6 +284,7 @@ select.t{height:48px;flex:1;width:100%;font-size:16px;padding:0 12px;border:1px 
     <button data-at="all" aria-pressed="false">예약 기록</button>
     <button data-at="bl" aria-pressed="false">블랙리스트</button>
     <button data-at="off" aria-pressed="false">휴무일</button>
+    <button data-at="ask" aria-pressed="false">문의</button>
   </div>
   <div id="admBody"><div id="admTools"></div><div id="admList"></div></div>
 </section>
@@ -286,6 +297,21 @@ footer{text-align:center;padding:28px 20px 40px;color:var(--sub);font-size:13px}
 footer .logo{font-size:36px;display:block}
 .adm-link{margin-top:18px;border:0;background:none;color:var(--sub);font-size:12px;text-decoration:underline;padding:8px}
 </style>
+<section class="card" id="ask" hidden>
+  <h2>문의하기</h2>
+  <p class="muted" style="margin-top:-8px">예약 전 궁금한 점이나 디자인 상담을 남겨주세요. 답변이 오면 이 화면에서 확인할 수 있어요.</p>
+  <div class="ask-form">
+    <label class="f" for="qNm">이름</label><input class="t" id="qNm" maxlength="20" autocomplete="name">
+    <label class="f" for="qCt">연락처</label><input class="t" id="qCt" maxlength="40" inputmode="tel" placeholder="010-0000-0000">
+    <label class="f" for="qBid">예약번호 <span>(예약 관련 문의면)</span></label><input class="t" id="qBid" maxlength="12" autocomplete="off">
+    <label class="f" for="qTx">문의 내용</label><textarea id="qTx" maxlength="1000" placeholder="예: 다음 주 토요일 오후에 아트 가능할까요? 참고 사진 느낌으로 하고 싶어요."></textarea>
+    <button class="btn main" id="qSend" style="width:100%;margin-top:14px">문의 보내기</button>
+  </div>
+  <div class="notify-row" id="qNotifyRow"><span>답변이 오면 알림 받기</span><button class="btn sm" id="qNotify">알림 켜기</button></div>
+  <h3 class="off-h">내 문의</h3>
+  <div id="askList"><p class="empty">이 기기에서 보낸 문의가 없어요.</p></div>
+</section>
+
 <section class="card info" id="info">
   <h2>안내</h2>
   <dl>
@@ -327,6 +353,6 @@ footer .logo{font-size:36px;display:block}
 </div></div>
 
 </div>
-<script type="module" src="app.js?v=16"></script>
+<script type="module" src="app.js?v=18"></script>
 </body>
 </html>

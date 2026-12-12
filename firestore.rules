@@ -25,7 +25,7 @@ service cloud.firestore {
       allow get: if true;
       allow list: if isAdmin();
       allow create: if bid.size() >= 12
-        && request.resource.data.status == 'booked'
+        && request.resource.data.status == 'pending'
         && request.resource.data.slot == request.resource.data.date + '_' + request.resource.data.time.replace(':', '')
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20
@@ -36,7 +36,7 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/closed/$(request.resource.data.date))
         && getAfter(/databases/$(database)/documents/slots/$(request.resource.data.slot)).data.bid == bid;
       allow update: if isAdmin() || (
-        resource.data.status == 'booked'
+        resource.data.status in ['pending', 'booked']
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt', 'by'])
         && request.resource.data.status == 'cancelled'
         && request.resource.data.by == 'me');
@@ -51,7 +51,7 @@ service cloud.firestore {
         && pid.matches(request.resource.data.bid + '_[0-2]')
         && request.resource.data.data is string
         && request.resource.data.data.size() < 900000
-        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bid)).data.status == 'booked';
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bid)).data.status in ['pending', 'booked'];
       allow delete: if isAdmin();
     }
 

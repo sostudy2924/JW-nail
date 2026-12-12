@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL } from './config.js';
+import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,13 +13,25 @@ const WD = '일월화수목금토';
 const fmtD = k => { const d = pd(k); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`; };
 const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; return [...crypto.getRandomValues(new Uint8Array(12))].map(b => a[b % a.length]).join(''); };
 
-const SVC = [['care', '케어', 'Nail Care', 10000, 0], ['one', '젤 원컬러', 'One Color Gel', 25000, 1], ['mag', '자석젤', 'Magnetic Gel', 30000, 1], ['grad', '그라데이션 · 프렌치', 'Gradation / French', 40000, 1]];
-const OPT = [['cubic', '큐빅 · 파츠', 'Cubic / Parts · 개당', 3000, 'cnt', '3,000원~'], ['wrap', '랩핑', 'Wrapping · 개당', 5000, 'cnt'], ['ext', '연장', 'Extension · 개당', 10000, 'cnt'], ['other', '타샵 제거', 'Other Shop Removal', 15000, 'tog'], ['self', '자샵 제거', 'Self Shop Removal', 10000, 'tog']];
+// [id, 분류, 이름, 설명, 가격, 젤 시술 여부, 시술시간]
+const SVC = [
+  ['h-care', '네일', '기본케어', '큐티클 관리 + 영양제', 15000, 0, '30분'],
+  ['h-one', '네일', '젤 원컬러', '기본 케어 후 원하는 젤 컬러 한 가지로 발라드려요.', 25000, 1, '1시간'],
+  ['h-mag', '네일', '자석젤', '자석으로 반짝이는 결을 살린 젤 네일이에요.', 30000, 1, '1시간'],
+  ['h-grad', '네일', '그라데이션 · 프렌치', '은은한 그라데이션이나 프렌치 라인으로 마무리해요.', 40000, 1, '1시간 30분'],
+  ['f-care', '페디', '기본케어', '큐티클 관리 + 영양제', 25000, 0, '40분'],
+  ['f-one', '페디', '젤 원컬러', '기본 케어 후 원하는 젤 컬러 한 가지로 발라드려요.', 35000, 1, '1시간'],
+  ['f-mag', '페디', '자석젤', '자석으로 반짝이는 결을 살린 젤 페디예요.', 40000, 1, '1시간'],
+  ['f-grad', '페디', '그라데이션 · 프렌치', '은은한 그라데이션이나 프렌치 라인으로 마무리해요.', 50000, 1, '1시간 30분']
+];
+const svcName = id => { const s = SVC.find(x => x[0] === id); return s ? `[${s[1]}] ${s[2]}` : ''; };
+const svcList = it => (Array.isArray(it.svc) ? it.svc : [it.svc]).map(svcName).filter(Boolean).join(' + ');
+const OPT = [['self', '자샵 제거', '젤 시술과 함께면 무료', 10000, 'tog'], ['other', '타샵 제거', '다른 샵에서 한 젤 제거', 15000, 'tog'], ['cubic', '큐빅 · 파츠', '종류 · 개수에 따라 달라요 · 개당', 3000, 'cnt', '3,000원~'], ['wrap', '랩핑', '1개당', 5000, 'cnt'], ['ext', '연장', '1개당', 10000, 'cnt']];
 const LOC = [['ns-room', '논산 · 장소 대여', 'Nonsan / Rented Space', 8000], ['ns-home', '논산 · 집', 'Nonsan / Home', 4000], ['dj', '대전', 'Daejeon', 15000]];
 const TIMES = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
 const name = (arr, id) => (arr.find(x => x[0] === id) || [])[1] || '';
 
-const S = { svc: null, loc: null, date: null, time: null, q: {}, photos: [] };
+const S = { sv: { 네일: null, 페디: null }, svTab: '네일', loc: null, date: null, time: null, q: {}, photos: [] };
 let db = null, auth = null, ready = false, busy = false, admin = false;
 let slots = new Set(), closed = new Set(), mine = new Map(), all = [], bl = new Map(), admTab = 'up', admSubs = [];
 
@@ -34,23 +46,40 @@ const MY = 'jw-nail-my';
 const myIds = () => { try { return JSON.parse(localStorage.getItem(MY) || '[]'); } catch { return []; } };
 const addMy = id => { try { const l = myIds(); if (!l.includes(id)) localStorage.setItem(MY, JSON.stringify([...l, id].slice(-30))); } catch { } };
 
-/* ---------- menu ---------- */
-const row = (k, e, p, tag) => `<div class="row"><div>${k}<span class="en">${e}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</div><span class="p">${p}</span></div>`;
-$('menuList').innerHTML =
-  `<div class="grp"><h3>기본 시술</h3>${SVC.map(s => row(s[1], s[2], won(s[3]))).join('')}</div>` +
-  `<div class="grp"><h3>추가 메뉴</h3>${OPT.map(o => row(o[1], o[2], o[5] || won(o[3]), o[0] === 'self' ? '젤 시술 시 무료' : '')).join('')}</div>` +
-  `<div class="grp"><h3>출장비</h3>${LOC.map(l => row(l[1], l[2], won(l[3]))).join('')}</div>`;
+/* ---------- menu (가격표 사진 탭) ---------- */
+const MENU_ALT = {
+  nail: '네일 가격표: 기본케어 15,000원(큐티클 관리와 영양제), 젤 원컬러 25,000원, 자석젤 30,000원, 그라데이션·프렌치 40,000원',
+  pedi: '페디 가격표: 기본케어 25,000원(큐티클 관리와 영양제), 젤 원컬러 35,000원, 자석젤 40,000원, 그라데이션·프렌치 50,000원',
+  extra: '제거와 추가 메뉴 가격표: 자샵제거 10,000원(젤 시술 시 무료), 타샵제거 15,000원, 큐빅·파츠 3,000원부터(종류·개수에 따라 달라요), 랩핑 1개 5,000원, 연장 1개 10,000원',
+  visit: '출장비: 논산 장소 대여 8,000원, 논산 집 4,000원, 대전 15,000원',
+  all: 'Jw nail 전체 가격표'
+};
+$('menuTabs').onclick = e => {
+  const b = e.target.closest('[data-mt]'); if (!b) return;
+  for (const x of $('menuTabs').children) x.setAttribute('aria-selected', x === b);
+  const f = b.dataset.mt === 'all' ? 'menu.jpg' : `menu-${b.dataset.mt}.jpg`;
+  $('menuNote').hidden = !['nail', 'pedi', 'all'].includes(b.dataset.mt);
+  $('menuImg').src = f; $('menuImg').alt = MENU_ALT[b.dataset.mt]; $('menuLink').href = f;
+};
 
 /* ---------- pickers ---------- */
-$('svc').innerHTML = SVC.map(s => `<button class="pick" data-svc="${s[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${s[1]}<span class="en">${s[2]}</span></span><span class="p">${won(s[3])}</span></button>`).join('');
+function drawSvc() {
+  for (const x of $('svcTabs').children) x.setAttribute('aria-selected', x.dataset.st === S.svTab);
+  $('svc').innerHTML = `<p class="note" style="margin:0 0 4px"><b>디자인 아트</b>는 디자인에 따라 추가 비용이 달라요. 원하는 디자인을 적어주시면 미리 금액을 알려드려요.</p>` + SVC.filter(s => s[1] === S.svTab).map(s => `<button class="sv" data-svc="${s[0]}" aria-pressed="${S.sv[s[1]] === s[0]}"><span class="box">${S.sv[s[1]] === s[0] ? '✓' : ''}</span><span><span class="nm">[${s[1]}] ${s[2]}</span><span class="tm">시술시간 ${s[6]}</span><span class="ds">${s[3]}</span><span class="pr">${won(s[4])}</span></span></button>`).join('');
+}
+$('svcTabs').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { S.svTab = b.dataset.st; drawSvc(); } };
+drawSvc();
 $('loc').innerHTML = LOC.map(l => `<button class="pick" data-loc="${l[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${l[1]}<span class="en">${l[2]}</span></span><span class="p">+${won(l[3])}</span></button>`).join('');
 $('opts').innerHTML = OPT.map(o => o[4] === 'cnt'
   ? `<div class="cnt"><span class="lb">${o[1]}<span class="en">${o[2]} ${o[5] || won(o[3])}</span></span><span class="ctl"><button data-dec="${o[0]}" aria-label="${o[1]} 하나 빼기">−</button><output id="q-${o[0]}">0</output><button data-inc="${o[0]}" aria-label="${o[1]} 하나 더하기">+</button></span></div>`
   : `<button class="pick sq" data-tog="${o[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${o[1]}<span class="en">${o[2]}</span></span><span class="p" id="p-${o[0]}">+${won(o[3])}</span></button>`).join('');
 
 function calc(st = S) {
-  const items = []; let sum = 0; const isGel = st.svc && SVC.find(s => s[0] === st.svc)?.[4];
-  if (st.svc) { const s = SVC.find(x => x[0] === st.svc); items.push([s[1], s[3]]); sum += s[3]; }
+  const items = []; let sum = 0;
+  const ids = st.sv ? Object.values(st.sv).filter(Boolean) : (Array.isArray(st.svc) ? st.svc : [st.svc]).filter(Boolean);
+  const chosen = ids.map(id => SVC.find(x => x[0] === id)).filter(Boolean);
+  const isGel = chosen.some(s => s[5]);
+  for (const s of chosen) { items.push([`[${s[1]}] ${s[2]}`, s[4]]); sum += s[4]; }
   for (const o of OPT) {
     const n = (st.q || {})[o[0]] || 0; if (!n) continue;
     let p = o[4] === 'cnt' ? o[3] * n : o[3]; if (o[0] === 'self' && isGel) p = 0;
@@ -118,15 +147,15 @@ document.addEventListener('change', async e => {
 
 /* ---------- summary bar ---------- */
 function sync() {
-  for (const b of document.querySelectorAll('[data-svc]')) b.setAttribute('aria-pressed', b.dataset.svc === S.svc);
+  drawSvc();
   for (const b of document.querySelectorAll('[data-loc]')) b.setAttribute('aria-pressed', b.dataset.loc === S.loc);
   for (const b of document.querySelectorAll('[data-tog]')) b.setAttribute('aria-pressed', !!S.q[b.dataset.tog]);
   for (const o of OPT) if (o[4] === 'cnt') $('q-' + o[0]).textContent = S.q[o[0]] || 0;
-  const g = S.svc && SVC.find(s => s[0] === S.svc)[4];
+  const g = Object.values(S.sv).some(id => id && SVC.find(s => s[0] === id)[5]);
   $('p-self').textContent = g ? '무료' : '+' + won(10000);
   const { items, sum } = calc();
   $('sumAmt').textContent = won(sum);
-  const miss = !S.svc ? '시술을 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : !S.date ? '날짜를 골라주세요' : !S.time ? '시간을 골라주세요' : '';
+  const miss = !S.sv.네일 && !S.sv.페디 ? '시술 메뉴를 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : !S.date ? '날짜를 골라주세요' : !S.time ? '시간을 골라주세요' : '';
   $('sumTxt').textContent = miss || items.map(i => i[0]).join(' · ') + ` · ${fmtD(S.date)} ${S.time}`;
   $('go').disabled = !!miss || !ready || busy;
   $('go').textContent = busy ? '예약 중…' : '예약하기';
@@ -147,6 +176,24 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('dlg').c
 const sumRows = b => calc(b).items.map(i => `<div class="row"><span>${esc(i[0])}</span><span>${i[1] ? won(i[1]) : '무료'}</span></div>`).join('') + `<div class="row tot"><span>합계</span><span>${won(calc(b).sum)}</span></div>`;
 const oops = (t = '잠시 뒤 다시 시도해 주세요.') => dlg('처리하지 못했어요', `<p>${t}</p>`, [{ t: '확인', cls: 'main' }]);
 
+/* ---------- 예약금 결제창 ---------- */
+const dep = () => Math.max(0, Number(DEPOSIT?.amount) || 0);
+const okLink = u => typeof u === 'string' && /^https:\/\//.test(u);
+function payBox(it, bid) {
+  const total = it.total || 0, d = Math.min(dep(), total);
+  const acct = DEPOSIT?.account ? `${esc(DEPOSIT.bank)} ${esc(DEPOSIT.account)}${DEPOSIT.holder ? ` (예금주 ${esc(DEPOSIT.holder)})` : ''}` : '';
+  return `<div class="pay">
+    <div class="row"><span>시술 금액</span><span>${won(total)}</span></div>
+    <div class="row pay-d"><span>예약금</span><span>${won(d)}</span></div>
+    <div class="row"><span>현장에서 낼 금액</span><span>${won(total - d)}</span></div>
+    <div class="pay-acc">${acct ? `<span class="muted">입금 계좌</span><strong>${acct}</strong>
+      <div class="acts"><button class="btn sm" data-copy="${esc(DEPOSIT.account)}">계좌번호 복사</button>${okLink(DEPOSIT.tossLink) ? `<a class="btn sm" href="${esc(DEPOSIT.tossLink)}" target="_blank" rel="noopener">토스로 보내기</a>` : ''}${okLink(DEPOSIT.kakaoLink) ? `<a class="btn sm" href="${esc(DEPOSIT.kakaoLink)}" target="_blank" rel="noopener">카카오페이로 보내기</a>` : ''}</div>`
+      : '<strong>입금 계좌는 가게에서 따로 알려드려요.</strong>'}
+    <p class="muted">입금자명은 <b>예약자 이름(${esc(it.name)})</b>으로 해주세요. 입금이 확인되면 예약이 확정돼요.${bid ? ` 예약번호 ${esc(bid)}` : ''}</p></div>
+  </div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = '복사했어요'; }).catch(() => { }); });
+
 /* ---------- submit ---------- */
 function validate() {
   const nm = $('nm'), ph = $('ph');
@@ -158,14 +205,14 @@ function validate() {
 }
 $('go').onclick = () => {
   if (!validate()) return;
-  dlg('이대로 예약할까요?', `<div class="row"><span>일시</span><span>${fmtD(S.date)} ${S.time}</span></div>${sumRows(S)}${S.q.cubic ? '<p class="muted">큐빅 · 파츠는 종류에 따라 금액이 달라질 수 있어요.</p>' : ''}`,
+  dlg('이대로 예약할까요?', `<div class="row"><span>일시</span><span>${fmtD(S.date)} ${S.time}</span></div>${sumRows(S)}${dep() ? `<div class="row pay-d"><span>예약금 (입금 후 확정)</span><span>${won(Math.min(dep(), calc().sum))}</span></div><p class="muted">예약금은 시술 금액에서 빼드려요.</p>` : ''}${S.q.cubic ? '<p class="muted">큐빅 · 파츠는 종류와 개수에 따라 금액이 달라질 수 있어요.</p>' : ''}`,
     [{ t: '다시 고르기' }, { t: '예약하기', cls: 'main', fn: submit }]);
 };
 async function submit() {
   busy = true; sync();
   const bid = newId(), sid = slotId(S.date, S.time);
   const nm = $('nm').value.trim(), ph = $('ph').value.trim();
-  const item = { svc: S.svc, loc: S.loc, q: { ...S.q }, date: S.date, time: S.time, slot: sid, name: nm, phone: ph, phoneKey: ph.replace(/\D/g, ''), design: $('ds').value.trim(), photoCount: S.photos.length, total: calc().sum, status: 'booked', at: Date.now() };
+  const item = { svc: Object.values(S.sv).filter(Boolean), loc: S.loc, q: { ...S.q }, date: S.date, time: S.time, slot: sid, name: nm, phone: ph, phoneKey: ph.replace(/\D/g, ''), design: $('ds').value.trim(), photoCount: S.photos.length, total: calc().sum, deposit: Math.min(dep(), calc().sum), status: 'pending', at: Date.now() };
   try {
     const b = writeBatch(db);
     b.set(doc(db, 'bookings', bid), item);
@@ -187,15 +234,15 @@ async function submit() {
   }
   addMy(bid); mine.set(bid, item); drawMine();
   const d = S.date, t = S.time;
-  Object.assign(S, { svc: null, loc: null, date: null, time: null, q: {}, photos: [] }); $('ds').value = '';
+  Object.assign(S, { sv: { 네일: null, 페디: null }, loc: null, date: null, time: null, q: {}, photos: [] }); $('ds').value = '';
   busy = false; drawCal(); drawTimes(); drawPhotos(); sync();
-  dlg('예약했어요', `<p>${fmtD(d)} ${t}에 만나요.</p><div class="note">예약번호 <b>${bid}</b><br>다른 기기에서 확인하거나 취소할 때 필요해요. 캡처해 두세요.</div>${photoFail ? `<p class="err">사진 ${photoFail}장은 올리지 못했어요. 가게에 따로 보내주세요.</p>` : ''}`,
+  dlg(dep() ? '예약금을 입금해 주세요' : '예약을 신청했어요', `<p>${fmtD(d)} ${t} 자리를 잡아뒀어요.${dep() ? '' : ' 가게에서 확인하면 확정돼요.'}</p>${dep() ? payBox(item) : ''}<div class="note">예약번호 <b>${bid}</b><br>다른 기기에서 확인하거나 취소할 때 필요해요. 캡처해 두세요.</div>${photoFail ? `<p class="err">사진 ${photoFail}장은 올리지 못했어요. 가게에 따로 보내주세요.</p>` : ''}`,
     [{ t: '번호 복사', keep: true, fn: () => navigator.clipboard?.writeText(bid).catch(() => { }) }, { t: '내 예약 보기', cls: 'main', fn: () => location.hash = 'mine' }]);
 }
 
 /* ---------- cancel ---------- */
 function cancel(bid, it, byAdmin) {
-  dlg('예약을 취소할까요?', `<p>${fmtD(it.date)} ${esc(it.time)} · ${esc(name(SVC, it.svc))}${byAdmin ? ` · ${esc(it.name)}님` : ''}</p><p class="muted">취소하면 되돌릴 수 없어요.</p>`,
+  dlg('예약을 취소할까요?', `<p>${fmtD(it.date)} ${esc(it.time)} · ${esc(svcList(it))}${byAdmin ? ` · ${esc(it.name)}님` : ''}</p><p class="muted">취소하면 되돌릴 수 없어요.</p>`,
     [{ t: '그대로 두기' }, {
       t: '취소하기', cls: 'main', fn: async () => {
         try {
@@ -213,10 +260,10 @@ function cancel(bid, it, byAdmin) {
 /* ---------- my bookings ---------- */
 const detail = it => {
   const ex = OPT.filter(o => (it.q || {})[o[0]]).map(o => o[4] === 'cnt' ? `${o[1]} ×${it.q[o[0]]}` : o[1]);
-  return `${esc(name(SVC, it.svc))}${ex.length ? ' · ' + esc(ex.join(', ')) : ''} · ${esc(name(LOC, it.loc))}`;
+  return `${esc(svcList(it))}${ex.length ? ' · ' + esc(ex.join(', ')) : ''} · ${esc(name(LOC, it.loc))}`;
 };
 const isPast = it => it.date < tKey;
-const chip = it => it.status === 'cancelled' ? `<span class="chip">${it.by === 'admin' ? '가게에서 취소' : '취소됨'}</span>` : isPast(it) ? '<span class="chip">지난 예약</span>' : '<span class="chip ok">예약 확정</span>';
+const chip = it => it.status === 'cancelled' ? `<span class="chip">${it.by === 'admin' ? '가게에서 취소' : '취소됨'}</span>` : isPast(it) ? '<span class="chip">지난 예약</span>' : it.status === 'pending' ? '<span class="chip wait">입금 대기</span>' : '<span class="chip ok">예약 확정</span>';
 async function loadMine() {
   if (!db) return;
   await Promise.all(myIds().map(async id => { try { const s = await getDoc(doc(db, 'bookings', id)); if (s.exists()) mine.set(id, s.data()); } catch { } }));
@@ -227,7 +274,7 @@ function drawMine() {
   const items = [...mine].map(([bid, it]) => ({ bid, ...it })).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   if (!items.length) { el.innerHTML = '<p class="empty">이 기기에서 한 예약이 없어요.</p>'; return; }
   const up = items.filter(i => i.status !== 'cancelled' && !isPast(i)), rest = items.filter(i => !up.includes(i)).reverse();
-  const card = (it, can) => `<div class="bk"><div class="bk-h"><strong>${fmtD(it.date)} ${esc(it.time)}</strong>${chip(it)}</div><p>${detail(it)}</p><p class="muted">${won(it.total)} · 예약번호 ${esc(it.bid)}</p>${can ? `<div class="acts"><button class="btn sm danger" data-cancel="${esc(it.bid)}">예약 취소</button></div>` : ''}</div>`;
+  const card = (it, can) => `<div class="bk"><div class="bk-h"><strong>${fmtD(it.date)} ${esc(it.time)}</strong>${chip(it)}</div><p>${detail(it)}</p><p class="muted">${won(it.total)} · 예약번호 ${esc(it.bid)}</p>${can && it.status === 'pending' && dep() ? payBox(it) : ''}${can ? `<div class="acts"><button class="btn sm danger" data-cancel="${esc(it.bid)}">예약 취소</button></div>` : ''}</div>`;
   el.innerHTML = (up.length ? up.map(i => card(i, true)).join('') : '<p class="empty">다가오는 예약이 없어요.</p>') + (rest.length ? `<p class="day">지난 · 취소된 예약</p>${rest.map(i => card(i, false)).join('')}` : '');
 }
 $('findBtn').onclick = async () => {
@@ -245,7 +292,7 @@ function drawAdmin() {
   if (!admin) return;
   const up = all.filter(i => i.status !== 'cancelled' && !isPast(i)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const wk = new Date(today); wk.setDate(wk.getDate() + 7); const wkK = kd(wk);
-  $('stat').innerHTML = `<div><b>${up.filter(i => i.date <= wkK).length}</b>7일 안 예약</div><div><b>${up.length}</b>다가오는 예약</div><div><b>${bl.size}</b>블랙리스트</div>`;
+  $('stat').innerHTML = `<div><b>${up.filter(i => i.date <= wkK).length}</b>7일 안 예약</div><div><b>${up.length}</b>다가오는 예약</div><div><b>${up.filter(i => i.status === 'pending').length}</b>입금 대기</div><div><b>${bl.size}</b>블랙리스트</div>`;
   for (const b of document.querySelectorAll('[data-at]')) b.setAttribute('aria-pressed', b.dataset.at === admTab);
   const body = $('admBody');
   const card = i => {
@@ -254,6 +301,7 @@ function drawAdmin() {
     <p>${esc(i.phone)}${isBl ? ' · <span class="tag">블랙리스트</span>' : ''}</p><p>${detail(i)} · <b>${won(i.total)}</b></p>
     ${i.design ? `<p class="muted">${esc(i.design)}</p>` : ''}
     <div class="acts">${i.photoCount ? `<button class="btn sm" data-photos="${esc(i.bid)}">사진 ${Number(i.photoCount)}장 보기</button>` : ''}
+    ${i.status === 'pending' && !isPast(i) ? `<button class="btn sm main" data-paid="${esc(i.bid)}">${i.deposit ? `입금 확인 (${won(i.deposit)})` : '예약 확정'}</button>` : ''}
     ${i.status !== 'cancelled' && !isPast(i) ? `<button class="btn sm danger" data-acancel="${esc(i.bid)}">예약 취소</button>` : ''}
     <button class="btn sm" data-bl="${esc(i.phoneKey)}" data-blname="${esc(i.name)}">${isBl ? '블랙리스트 해제' : '블랙리스트 추가'}</button></div></div>`;
   };
@@ -271,7 +319,8 @@ $('admTabs').onclick = e => { const b = e.target.closest('[data-at]'); if (b) { 
 $('admBody').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   try {
-    if (b.dataset.acancel) { const it = all.find(x => x.bid === b.dataset.acancel); cancel(it.bid, it, true); }
+    if (b.dataset.paid) await updateDoc(doc(db, 'bookings', b.dataset.paid), { status: 'booked', paidAt: Date.now() });
+    else if (b.dataset.acancel) { const it = all.find(x => x.bid === b.dataset.acancel); cancel(it.bid, it, true); }
     else if (b.dataset.photos) {
       const s = await getDocs(query(collection(db, 'photos'), where('bid', '==', b.dataset.photos)));
       const imgs = s.docs.map(d => d.data().data).filter(u => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u));
@@ -316,10 +365,10 @@ $('lock').onclick = () => signOut(auth);
 /* ---------- clicks ---------- */
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.closest('#admin') || b.closest('#dlg')) return; const d = b.dataset;
-  if (d.svc) S.svc = d.svc;
+  if (d.svc) { const s = SVC.find(x => x[0] === d.svc); S.sv[s[1]] = S.sv[s[1]] === d.svc ? null : d.svc; }
   else if (d.loc) S.loc = d.loc;
   else if (d.tog) S.q[d.tog] = S.q[d.tog] ? 0 : 1;
-  else if (d.inc) S.q[d.inc] = Math.min(10, (S.q[d.inc] || 0) + 1);
+  else if (d.inc) S.q[d.inc] = Math.min(d.inc === 'cubic' ? 99 : 10, (S.q[d.inc] || 0) + 1);
   else if (d.dec) S.q[d.dec] = Math.max(0, (S.q[d.dec] || 0) - 1);
   else if (d.date) { S.date = d.date; S.time = null; drawCal(); drawTimes(); }
   else if (d.time) { S.time = d.time; drawTimes(); }

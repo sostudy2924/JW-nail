@@ -60,14 +60,27 @@ h1 small{font-size:14px;font-weight:500;color:var(--sub);margin-left:6px}
 .row .en{display:block;font-size:13px;color:var(--sub)}
 .p{font-weight:700;white-space:nowrap}
 .tag{display:inline-block;font-size:13px;color:var(--pk);font-weight:600}
-.menu-img{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
-.menu-img summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
-.menu-img img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin-top:10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.chips button{flex:none;height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:15px}
+.chips button[aria-selected=true]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel);font-weight:700}
+.menu-pic{display:block;width:100%;max-width:480px;height:auto;margin:0 auto;border-radius:12px;border:1px solid var(--line)}
+.sv{display:flex;gap:14px;width:100%;padding:18px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.sv:last-child{border-bottom:0}
+.sv .box{flex:none;width:24px;height:24px;border-radius:6px;border:1.5px solid var(--line);margin-top:2px;display:grid;place-items:center;color:var(--sel-ink);font-size:15px}
+.sv[aria-pressed=true] .box{background:var(--sel);border-color:var(--sel)}
+.sv .nm{font-size:17px;font-weight:700;display:block}
+.sv .tm{display:inline-block;margin:6px 0 4px;padding:2px 8px;border-radius:6px;background:var(--pk-bg);color:var(--pk);font-size:13px;font-weight:600}
+.sv .ds{display:block;color:var(--sub);font-size:14px}
+.sv .pr{display:block;font-weight:700;margin-top:6px}
 </style>
 <section class="card" id="menu">
   <h2>메뉴</h2>
-  <div id="menuList"></div>
-  <details class="menu-img"><summary>가격표 사진으로 보기</summary><a href="menu.jpg" target="_blank" rel="noopener"><img src="menu.jpg" alt="Jw nail 가격표: 기본 시술, 추가 메뉴, 출장비, 안내" loading="lazy"></a></details>
+  <div class="chips" id="menuTabs" role="tablist" aria-label="가격표 종류">
+    <button role="tab" data-mt="nail" aria-selected="true">네일</button><button role="tab" data-mt="pedi" aria-selected="false">페디</button><button role="tab" data-mt="extra" aria-selected="false">제거 · 추가</button><button role="tab" data-mt="visit" aria-selected="false">출장비</button><button role="tab" data-mt="all" aria-selected="false">전체</button>
+  </div>
+  <a id="menuLink" href="menu-nail.jpg" target="_blank" rel="noopener"><img id="menuImg" class="menu-pic" src="menu-nail.jpg" alt="네일 가격표: 기본케어 15,000원(큐티클 관리와 영양제), 젤 원컬러 25,000원, 자석젤 30,000원, 그라데이션·프렌치 40,000원"></a>
+  <p class="note" id="menuNote"><b>디자인 아트</b>는 디자인에 따라 추가 비용이 달라요. 원하는 디자인을 적어주시면 미리 금액을 알려드려요.</p>
+  <p class="muted" style="margin:10px 0 0">사진을 누르면 크게 볼 수 있어요.</p>
 </section>
 
 <style>
@@ -126,8 +139,8 @@ textarea{min-height:96px;resize:vertical}
 <section class="card" id="book">
   <h2>예약하기</h2>
   <div id="gate" class="gate" hidden></div>
-  <div class="step"><h3>시술 <span>하나 선택</span></h3><div id="svc"></div></div>
-  <div class="step"><h3>추가 옵션 <span>선택 사항</span></h3><div id="opts"></div></div>
+  <div class="step"><h3>시술 메뉴 <span>네일 · 페디 각각 하나씩 고를 수 있어요</span></h3><div class="chips" id="svcTabs" role="tablist" aria-label="시술 종류"><button role="tab" data-st="네일" aria-selected="true">네일</button><button role="tab" data-st="페디" aria-selected="false">페디</button></div><div id="svc"></div></div>
+  <div class="step"><h3>제거 · 추가 메뉴 <span>선택 사항</span></h3><div id="opts"></div></div>
   <div class="step"><h3>방문 장소 <span>하나 선택</span></h3><div id="loc"></div></div>
   <div class="step">
     <h3>날짜</h3>
@@ -140,11 +153,11 @@ textarea{min-height:96px;resize:vertical}
     <h3>예약자 정보</h3>
     <label class="f" for="nm">이름</label><input class="t" id="nm" autocomplete="name" maxlength="20">
     <label class="f" for="ph">연락처</label><input class="t" id="ph" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" maxlength="13">
-    <label class="f" for="ds">원하는 디자인</label><textarea id="ds" maxlength="500" placeholder="원하는 색, 길이, 분위기를 적어주세요"></textarea>
+    <label class="f" for="ds">원하는 디자인 · 요청사항</label><textarea id="ds" maxlength="500" placeholder="원하는 색과 분위기, 손톱 길이, 제거가 필요한지, 알레르기 같은 주의사항을 적어주세요"></textarea>
     <label class="f">참고 사진 <span id="phCnt">최대 3장</span></label>
     <div class="photos" id="photos"></div>
     <p class="err" id="phErr" hidden></p>
-    <p class="note">출장 네일 시 <b>원하는 디자인</b>을 미리 알려주세요.</p>
+    <p class="note">출장 네일 시 <b>원하는 디자인과 요청사항</b>을 미리 알려주세요.</p>
   </div>
 </section>
 
@@ -155,6 +168,15 @@ textarea{min-height:96px;resize:vertical}
 .bk-h strong{font-size:16px}
 .chip{font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--sub);white-space:nowrap}
 .chip.ok{background:var(--pk-bg);color:var(--pk)}
+.chip.wait{background:light-dark(#fff4e5,#3a2a12);color:light-dark(#9a5b00,#ffc46b)}
+.pay{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:6px 16px 14px}
+.pay .row{font-size:15px}
+.pay-d{font-weight:700;color:var(--pk)}
+.pay-acc{padding-top:12px}
+.pay-acc strong{display:block;font-size:16px;margin:2px 0 8px}
+.pay-acc .acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pay-acc a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.pay-acc p{margin:0}
 .bk p{margin:4px 0 0;font-size:14px}
 .bk .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .bk .thumbs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
@@ -208,7 +230,8 @@ footer .logo{font-size:36px;display:block}
     <dt>지역</dt><dd>논산(집 방문 또는 장소 대여), 대전 출장</dd>
     <dt>제거</dt><dd>자샵 제거는 젤 시술과 함께 받으면 무료, 타샵 제거는 15,000원이에요.</dd>
     <dt>취소</dt><dd>내 예약에서 언제든 취소할 수 있어요. 예약번호를 아는 본인만 취소할 수 있으니 번호를 꼭 저장해 두세요.</dd>
-    <dt>디자인</dt><dd>원하는 디자인과 참고 사진은 예약할 때 함께 보내주세요.</dd>
+    <dt>디자인</dt><dd>원하는 디자인과 요청사항(길이, 제거 여부, 알레르기 등), 참고 사진은 예약할 때 함께 보내주세요.</dd>
+    <dt>큐빅</dt><dd>큐빅 · 파츠는 종류와 개수에 따라 금액이 달라질 수 있어요.</dd>
   </dl>
 </section>
 <footer><span class="logo">Thank you</span>See you again<br><button class="adm-link" id="admLink">예약 관리</button></footer>

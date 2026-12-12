@@ -10,3 +10,14 @@ export const firebaseConfig = {
 
 // 예약 관리에 로그인할 이메일. firestore.rules 안의 이메일과 똑같이 적어주세요.
 export const ADMIN_EMAIL = "cjw2195@naver.com";
+
+// 예약금(계좌 입금). 계좌는 직접 채워주세요. 비워두면 "가게에서 따로 안내"로 표시돼요.
+// tossLink / kakaoLink: 토스·카카오페이 송금 링크(https://로 시작). 없으면 비워두세요.
+export const DEPOSIT = {
+  amount: 10000,
+  bank: "",
+  account: "",
+  holder: "",
+  tossLink: "",
+  kakaoLink: ""
+};

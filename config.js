@@ -15,8 +15,8 @@ export const ADMIN_EMAIL = "cjw2195@naver.com";
 // tossLink / kakaoLink: 토스·카카오페이 송금 링크(https://로 시작). 없으면 비워두세요.
 export const DEPOSIT = {
   amount: 10000,
-  bank: "",
-  account: "",
+  bank: "토스뱅크",
+  account: "1002-5079-1870",
   holder: "",
   tossLink: "",
   kakaoLink: ""

@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=12';
+import { firebaseConfig, ADMIN_EMAIL, DEPOSIT } from './config.js?v=13';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -374,7 +374,14 @@ function login(err = '') {
       t: '들어가기', cls: 'main', fn: async () => {
         const v = $('pwIn').value; if (!v) return login('비밀번호를 입력해 주세요.');
         try { await signInWithEmailAndPassword(auth, ADMIN_EMAIL, v); location.hash = 'admin'; }
-        catch (e) { login(e?.code === 'auth/too-many-requests' ? '여러 번 틀려서 잠시 막혔어요. 조금 뒤 다시 해주세요.' : '비밀번호가 맞지 않아요.'); }
+        catch (e) {
+          const c = e?.code || '';
+          login(c === 'auth/too-many-requests' ? '여러 번 틀려서 잠시 막혔어요. 조금 뒤 다시 해주세요.'
+            : c === 'auth/operation-not-allowed' ? 'Firebase에서 이메일/비밀번호 로그인이 꺼져 있어요. (오류: ' + c + ')'
+            : c === 'auth/user-not-found' || c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/invalid-login-credentials' ? '비밀번호가 맞지 않거나, 관리자 계정이 아직 만들어지지 않았어요.'
+            : c === 'auth/network-request-failed' ? '인터넷 연결을 확인해 주세요.'
+            : '로그인하지 못했어요. (오류: ' + esc(c || '알 수 없음') + ')');
+        }
       }
     }]);
   $('pwIn').focus();

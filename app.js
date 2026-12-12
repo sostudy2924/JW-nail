@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, query, where, writeBatch, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, signInWithRedirect, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import * as CFG from './config.js?v=47';
+import * as CFG from './config.js?v=48';
 const { firebaseConfig, ADMIN_EMAIL, DEPOSIT } = CFG;
 if (CFG.HERO === 'minimal' || CFG.HERO === 'frame') document.getElementById('home').dataset.hero = CFG.HERO;
 
@@ -66,8 +66,8 @@ const svcBlock = cat => `<div class="mcs">${SVC.filter(s => s[1] === cat).map(s 
 const MENU = {
   nail: () => svcBlock('손관리'),
   pedi: () => svcBlock('발관리'),
-  extra: () => `<h3>제거<span>REMOVAL</span></h3><div class="mcs">${mc('자샵 제거', '10,000원', '', '30분')}${mc('자샵 제거 (손젤과 함께)', '무료', '', '30분')}${mc('타샵 제거', '15,000원', '', '30분')}</div>
-    <h3>추가 메뉴<span>OPTION</span></h3><div class="mcs">${mc('디자인 아트', '금액 문의', '', '')}${mc('큐빅 · 파츠', '3,000원~', '', '')}${mc('랩핑', '5,000원', '', '1개')}${mc('연장', '10,000원', '', '1개')}</div>`,
+  rem: () => `<div class="mcs">${mc('자샵 제거', '10,000원', '', '30분')}${mc('자샵 제거 (손젤과 함께)', '무료', '', '30분')}${mc('타샵 제거', '15,000원', '', '30분')}</div><p class="foot">연장·파츠가 많으면 추가 요금이 있을 수 있어요.</p>`,
+  add: () => `<div class="mcs">${mc('디자인 아트', '금액 문의', '', '')}${mc('큐빅 · 파츠', '3,000원~', '', '')}${mc('랩핑', '5,000원', '', '1개')}${mc('연장', '10,000원', '', '1개')}</div>`,
 };
 function drawMenu(k) {
   for (const x of $('menuTabs').children) x.setAttribute('aria-selected', x.dataset.mt === k);
@@ -85,9 +85,12 @@ function drawSvc() {
 $('svcTabs').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { S.svTab = b.dataset.st; drawSvc(); } };
 drawSvc();
 $('loc').innerHTML = LOC.map(l => `<button class="pick" data-loc="${l[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${l[1]}${l[0] === 'etc' ? `<span class="en">${l[2]}</span>` : ''}</span><span class="p">${l[3] == null ? '별도 문의' : '+' + won(l[3])}</span></button>`).join('');
-$('opts').innerHTML = OPT.map(o => o[4] === 'cnt'
+const REM = ['self', 'selfg', 'other'];
+const optHtml = o => o[4] === 'cnt'
   ? `<div class="cnt"><span class="lb">${o[1]}<span class="en">${o[2]} ${o[5] || won(o[3])}</span></span><span class="ctl"><button data-dec="${o[0]}" aria-label="${o[1]} 하나 빼기">−</button><output id="q-${o[0]}">0</output><button data-inc="${o[0]}" aria-label="${o[1]} 하나 더하기">+</button></span></div>`
-  : `<button class="pick sq" data-tog="${o[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${o[1]}<span class="en">${o[2]}</span></span><span class="p" id="p-${o[0]}">${o[5] && !/\d/.test(o[5]) ? o[5] : '+' + (o[5] || won(o[3]))}</span></button>`).join('');
+  : `<button class="pick sq" data-tog="${o[0]}" aria-pressed="false"><span class="dot"></span><span class="lb">${o[1]}<span class="en">${o[2]}</span></span><span class="p" id="p-${o[0]}">${o[5] && !/\d/.test(o[5]) ? o[5] : '+' + (o[5] || won(o[3]))}</span></button>`;
+$('opts').innerHTML = OPT.filter(o => REM.includes(o[0])).map(optHtml).join('');
+$('opts2').innerHTML = OPT.filter(o => !REM.includes(o[0])).map(optHtml).join('');
 
 function calc(st = S) {
   const items = []; let sum = 0;
@@ -118,10 +121,11 @@ const fold = id => { $(id).classList.remove('done'); };
 let stepNo = 1;
 const steps = () => [...document.querySelectorAll('#book .step')];
 const hasSvc = () => Object.values(S.sv).some(Boolean) || S.q.self || S.q.selfg || S.q.other;
-const stepOk = n => n === 1 ? !!S.date : n === 2 ? !!S.time : n === 4 ? !!hasSvc() : n === 5 ? !!S.loc && (S.loc !== 'etc' || !!$('locEtc').value.trim()) : true;
+const NST = () => steps().length;
+const stepOk = n => n === 1 ? !!S.date : n === 2 ? !!S.time : n === 4 ? !!hasSvc() : n === 6 ? !!S.loc && (S.loc !== 'etc' || !!$('locEtc').value.trim()) : true;
 function showStep(scroll) {
   steps().forEach((el, i) => { el.hidden = i !== stepNo - 1; });
-  $('wzN').textContent = `${stepNo} / 6`;
+  $('wzN').textContent = `${stepNo} / ${NST()}`;
   [...$('wzBar').children].forEach((el, i) => el.classList.toggle('on', i < stepNo));
   $('back').hidden = stepNo === 1;
   if (scroll) $('book').scrollIntoView({ block: 'start' });
@@ -193,16 +197,17 @@ function sync() {
   const g = Object.values(S.sv).some(id => id && SVC.find(s => s[0] === id)[5]);
   const { items, sum } = calc();
   $('sumAmt').textContent = won(sum) + approx();
+  $('sumLbl').hidden = !sum;
   const miss = !S.date ? '날짜를 골라주세요' : !S.time ? (timeReset ? '시간을 다시 골라주세요' : '시간을 골라주세요') : !Object.values(S.sv).some(Boolean) && !S.q.self && !S.q.selfg && !S.q.other ? '시술 메뉴나 제거를 골라주세요' : !S.loc ? '방문 장소를 골라주세요' : '';
   $('sumTxt').textContent = miss || items.map(i => i[0]).join(' · ') + ` · ${fmtD(S.date)} ${S.time}`;
   if (stepNo > 1 && !S.date) { stepNo = 1; showStep(); } else if (stepNo > 2 && !S.time) { stepNo = 2; showStep(); }
-  if (stepNo < 6) {
-    const ask = ['', '날짜를 골라주세요', '시간을 골라주세요', '시술을 골라주세요', '시술 메뉴나 제거를 골라주세요', '방문 장소를 골라주세요'][stepNo];
+  if (stepNo < NST()) {
+    const ask = ['', '날짜를 골라주세요', '시간을 골라주세요', '시술을 골라주세요', '시술 메뉴나 제거를 골라주세요', '추가할 게 있으면 골라주세요', '방문 장소를 골라주세요'][stepNo];
     const picked = [S.date ? fmtD(S.date) + (S.time ? ' ' + S.time : '') : '', ...items.map(i => i[0])].filter(Boolean).join(' · ');
     $('sumTxt').textContent = !stepOk(stepNo) || (stepNo === 3 && !hasSvc()) ? (stepNo === 2 && timeReset ? '시간을 다시 골라주세요' : ask) : picked;
   }
-  $('go').disabled = stepNo < 6 ? !stepOk(stepNo) : !!miss || !ready || busy;
-  $('go').textContent = stepNo < 6 ? '다음' : busy ? '예약 중…' : '예약하기';
+  $('go').disabled = stepNo < NST() ? !stepOk(stepNo) : !!miss || !ready || busy;
+  $('go').textContent = stepNo < NST() ? '다음' : busy ? '예약 중…' : '예약하기';
 }
 
 /* ---------- dialog ---------- */
@@ -218,20 +223,22 @@ function closeDlg() { $('dlg').classList.remove('on'); dlgRet?.focus?.(); }
 $('dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeDlg(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('dlg').classList.contains('on')) closeDlg(); });
 const approx = (st = S) => (st.q?.cubic || st.loc === 'etc') ? '~' : '';
-const sumRows = b => calc(b).items.map(i => `<div class="row"><span>${esc(i[0])}</span><span>${i[1] == null ? '별도 문의' : i[1] ? won(i[1]) + (i[0].startsWith('큐빅') ? '~' : '') : '무료'}</span></div>`).join('') + `<div class="row tot"><span>합계</span><span>${won(calc(b).sum)}${approx(b)}</span></div>`;
+const sumRows = b => calc(b).items.map(i => `<div class="row"><span>${esc(i[0])}</span><span>${i[1] == null ? (i[0] === '디자인 아트' ? '금액 문의' : '별도 문의') : i[1] ? won(i[1]) + (i[0].startsWith('큐빅') ? '~' : '') : '무료'}</span></div>`).join('') + `<div class="row tot"><span>예상 금액</span><span>${won(calc(b).sum)}${approx(b)}</span></div>`;
 const oops = (t = '잠시 뒤 다시 시도해 주세요.') => dlg('처리하지 못했어요', `<p>${t}</p>`, [{ t: '확인', cls: 'main' }]);
 
 /* ---------- 예약금 결제창 ---------- */
 const dep = () => Math.max(0, Number(DEPOSIT?.amount) || 0);
+const EST_NOTE = '최종 금액은 손톱 상태와 디자인을 보고 시술 날 정해져요.';
 const DEP_POLICY = '예약금은 시술 금액에서 빼드려요. 전날·당일 변경·취소 시엔 돌려드리지 않아요.';
 const okLink = u => typeof u === 'string' && /^https:\/\//.test(u);
 function payBox(it, bid) {
-  const total = it.total || 0, d = Math.min(dep(), total);
+  const total = (it.total || 0) + (it.extra || 0), d = Math.min(dep(), total);
   const acct = DEPOSIT?.account ? `${esc(DEPOSIT.bank)} ${esc(DEPOSIT.account)}${DEPOSIT.holder ? ` (예금주 ${esc(DEPOSIT.holder)})` : ''}` : '';
   return `<div class="pay">
-    <div class="row"><span>시술 금액</span><span>${won(total)}</span></div>
+    <div class="row"><span>예상 금액</span><span>${won(total)}</span></div>
     <div class="row pay-d"><span>예약금</span><span>${won(d)}</span></div>
-    <div class="row"><span>현장에서 낼 금액</span><span>${won(total - d)}</span></div>
+    <div class="row"><span>현장에서 낼 예상 금액</span><span>${won(total - d)}</span></div>
+    <p class="muted" style="margin:6px 0 0">${EST_NOTE}</p>
     <div class="pay-acc">${acct ? `<span class="muted">입금 계좌</span><strong>${acct}</strong>
       <div class="acts">${okLink(DEPOSIT.cardLink) ? `<a class="btn sm main" href="${esc(DEPOSIT.cardLink)}" target="_blank" rel="noopener">카드로 결제하기</a>` : ''}<button class="btn sm" data-copy="${esc(DEPOSIT.account)}">계좌번호 복사</button>${okLink(DEPOSIT.tossLink) ? `<a class="btn sm" href="${esc(DEPOSIT.tossLink)}" target="_blank" rel="noopener">토스로 보내기</a>` : ''}${okLink(DEPOSIT.kakaoLink) ? `<a class="btn sm" href="${esc(DEPOSIT.kakaoLink)}" target="_blank" rel="noopener">카카오페이로 보내기</a>` : ''}</div>`
       : '<strong>입금 계좌는 가게에서 따로 알려드려요.</strong>'}
@@ -254,9 +261,9 @@ function validate() {
 }
 $('back').onclick = () => { if (stepNo > 1) { stepNo--; showStep(true); sync(); } };
 $('go').onclick = () => {
-  if (stepNo < 6) { if (stepOk(stepNo)) { stepNo++; showStep(true); sync(); } return; }
+  if (stepNo < NST()) { if (stepOk(stepNo)) { stepNo++; showStep(true); sync(); } return; }
   if (!validate()) return;
-  dlg('이대로 예약할까요?', `<div class="row"><span>일시</span><span>${fmtD(S.date)} ${S.time}</span></div><div class="row"><span>예상 시술시간</span><span>약 ${durTxt(mins())}</span></div><p class="muted">손톱 상태나 디자인에 따라 더 걸릴 수 있어요.</p>${sumRows(S)}${dep() ? `<div class="row pay-d"><span>예약금 (입금 후 확정)</span><span>${won(Math.min(dep(), calc().sum))}</span></div><p class="muted">${DEP_POLICY}</p>` : ''}${S.q.cubic ? '<p class="muted">큐빅·파츠는 종류·개수에 따라 달라요.</p>' : ''}`,
+  dlg('이대로 예약할까요?', `<div class="row"><span>일시</span><span>${fmtD(S.date)} ${S.time}</span></div><div class="row"><span>예상 시술시간</span><span>약 ${durTxt(mins())}</span></div><p class="muted">손톱 상태나 디자인에 따라 더 걸릴 수 있어요.</p>${sumRows(S)}<p class="muted">${EST_NOTE}</p>${dep() ? `<div class="row pay-d"><span>예약금 (입금 후 확정)</span><span>${won(Math.min(dep(), calc().sum))}</span></div><p class="muted">${DEP_POLICY}</p>` : ''}${S.q.cubic ? '<p class="muted">큐빅·파츠는 종류·개수에 따라 달라요.</p>' : ''}`,
     [{ t: '다시 고르기' }, { t: '예약하기', cls: 'main', fn: submit }]);
 };
 async function submit() {
@@ -334,7 +341,7 @@ const detail = it => {
 const isPast = it => it.date < tKey;
 const chip = it => it.status === 'cancelled' ? `<span class="chip">${it.by === 'admin' ? '가게에서 취소' : '취소됨'}${it.refundedAt ? ' · 환불 완료' : ''}</span>` : isPast(it) ? '<span class="chip">지난 예약</span>' : it.status === 'pending' ? '<span class="chip wait">입금 대기</span>' : '<span class="chip ok">예약 확정</span>';
 const extraBox = (it, can) => it.extra == null ? ((it.q || {}).art && it.status !== 'cancelled' ? `<div class="xq"><b>디자인 아트 금액</b><span>사진을 보고 가게에서 금액을 알려드릴게요.</span></div>` : '')
-  : `<div class="xq ${it.extraOk ? 'ok' : ''}"><b>추가 금액 +${won(it.extra)}</b>${it.extraNote ? `<span>${esc(it.extraNote)}</span>` : ''}<span>예상 총액 ${won((it.total || 0) + it.extra)}</span>${it.extraOk ? '<span class="xq-s">확인 완료</span>' : can ? `<span class="acts"><button class="btn sm main" data-xok="${esc(it.bid)}">이 금액으로 할게요</button><button class="btn sm" data-xask="${esc(it.bid)}">문의하기</button></span>` : ''}</div>`;
+  : `<div class="xq ${it.extraOk ? 'ok' : ''}"><b>추가 금액 +${won(it.extra)}</b>${it.extraNote ? `<span>${esc(it.extraNote)}</span>` : ''}<span>예상 금액 ${won((it.total || 0) + it.extra)}</span>${it.extraOk ? '<span class="xq-s">확인 완료</span>' : can ? `<span class="acts"><button class="btn sm main" data-xok="${esc(it.bid)}">이 금액으로 할게요</button><button class="btn sm" data-xask="${esc(it.bid)}">문의하기</button></span>` : ''}</div>`;
 const watched = new Set();
 function drawMineBadge() {
   let on = false; try { on = localStorage.getItem('jw-mine-new') === '1'; } catch { }
@@ -372,7 +379,7 @@ function drawMine() {
   const items = [...mine].map(([bid, it]) => ({ bid, ...it })).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   if (!items.length) { el.innerHTML = '<p class="empty">이 기기에서 한 예약이 없어요.</p>'; return; }
   const up = items.filter(i => i.status !== 'cancelled' && !isPast(i)), rest = items.filter(i => !up.includes(i)).reverse();
-  const card = (it, can) => `<div class="bk"><div class="bk-h"><strong>${fmtD(it.date)} ${esc(it.time)}</strong>${chip(it)}</div><p>${detail(it)}</p><p class="muted">${won(it.total)}${it.status === 'booked' ? ` · 예약번호 <b>${esc(it.bid)}</b>` : it.status === 'pending' ? ' · 예약번호는 입금 확인 후에 나와요' : ''}</p>${extraBox(it, can)}${can && it.status === 'pending' && dep() ? payBox(it) : ''}${can ? `<div class="acts"><button class="btn sm danger" data-cancel="${esc(it.bid)}">예약 취소</button></div>` : ''}</div>`;
+  const card = (it, can) => `<div class="bk"><div class="bk-h"><strong>${fmtD(it.date)} ${esc(it.time)}</strong>${chip(it)}</div><p>${detail(it)}</p><p class="muted">예상 ${won((it.total || 0) + (it.extra || 0))}${it.status === 'booked' ? ` · 예약번호 <b>${esc(it.bid)}</b>` : it.status === 'pending' ? ' · 예약번호는 입금 확인 후에 나와요' : ''}</p>${extraBox(it, can)}${can && it.status === 'pending' && dep() ? payBox(it) : ''}${can ? `<div class="acts"><button class="btn sm danger" data-cancel="${esc(it.bid)}">예약 취소</button></div>` : ''}</div>`;
   el.innerHTML = (up.length ? up.map(i => card(i, true)).join('') : '<p class="empty">다가오는 예약이 없어요.</p>') + (rest.length ? `<p class="day">지난 · 취소된 예약</p>${rest.map(i => card(i, false)).join('')}` : '');
 }
 $('findBtn').onclick = async () => {
@@ -489,7 +496,7 @@ function admCard(i, showDate) {
   const isBl = bl.has(i.phoneKey);
   return `<div class="bk" id="bk-${esc(i.bid)}"><div class="bk-h"><strong>${showDate ? fmtD(i.date) + ' ' : ''}${esc(i.time)} · ${esc(i.name)}</strong>${chip(i)}</div>
     <p><a class="tel" href="tel:${esc(i.phoneKey)}">${esc(fmtPh(i.phoneKey) || i.phone)}</a> <button class="lnk" data-copy="${esc(i.phoneKey)}">번호 복사</button>${isBl ? ' · <span class="tag">블랙리스트</span>' : ''}</p>
-    <p>${detail(i)}</p><p class="muted">약 ${durTxt(mm(i))} · <b style="color:var(--ink)">${won(i.total)}</b>${i.deposit ? ` (예약금 ${won(i.deposit)})` : ''}</p>
+    <p>${detail(i)}</p><p class="muted">약 ${durTxt(mm(i))} · 예상 <b style="color:var(--ink)">${won((i.total || 0) + (i.extra || 0))}</b>${i.deposit ? ` (예약금 ${won(i.deposit)})` : ''}</p>
     ${i.design ? `<p class="memo">${esc(i.design)}</p>` : ''}
     ${i.extra != null ? `<div class="xq ${i.extraOk ? 'ok' : ''}"><b>추가 금액 +${won(i.extra)} · ${i.extraOk ? '손님 확인 완료' : '손님 확인 전'}</b>${i.extraNote ? `<span>${esc(i.extraNote)}</span>` : ''}</div>` : (i.q || {}).art && active(i) ? '<div class="xq"><b>디자인 아트 금액 문의</b><span>사진을 보고 추가 금액을 알려주세요.</span></div>' : ''}
     ${(m => m ? `<div class="amemo"><b>관리자 메모</b>${m.disc || m.paid ? `<span>${m.disc ? `할인 ${won(m.disc)}` : ''}${m.disc && m.paid ? ' · ' : ''}${m.paid ? `받은 금액 ${won(m.paid)}` : ''}</span>` : ''}${m.note ? `<span class="amemo-n">${esc(m.note)}</span>` : ''}</div>` : '')(memos.get(i.bid))}
@@ -642,7 +649,7 @@ $('admBody').addEventListener('click', async e => {
     else if (b.dataset.refunded) dlg('환불을 보냈나요?', '<p>환불 완료로 표시하고, 보관하던 계좌 정보는 지워요.</p>', [{ t: '아직이요' }, { t: '보냈어요', cls: 'main', fn: async () => { try { await updateDoc(doc(db, 'bookings', b.dataset.refunded), { refundedAt: Date.now() }); await deleteDoc(doc(db, 'refund', b.dataset.refunded)).catch(() => { }); } catch { oops(); } } }]);
     else if (b.dataset.xset) {
       const id = b.dataset.xset, it = all.find(x => x.bid === id) || {};
-      dlg(`${it.name || ''}님 추가 금액`, `<p class="muted">시술 금액 ${won(it.total)} · 손님 내 예약에 바로 보여요.</p>
+      dlg(`${it.name || ''}님 추가 금액`, `<p class="muted">예상 금액 ${won(it.total)} · 손님 내 예약에 바로 보여요.</p>
         <label class="f" for="xAmt">추가 금액</label><input class="t" id="xAmt" inputmode="numeric" placeholder="예: 5000" value="${it.extra ?? ''}">
         <label class="f" for="xNote">한마디 (선택)</label><input class="t" id="xNote" maxlength="100" placeholder="예: 꽃 아트 2개 기준이에요" value="${esc(it.extraNote || '')}">`,
         [{ t: '닫기' }, { t: '보내기', cls: 'main', fn: async () => {
@@ -652,10 +659,10 @@ $('admBody').addEventListener('click', async e => {
     }
     else if (b.dataset.memo) {
       const id = b.dataset.memo, it = all.find(x => x.bid === id) || {}, m = memos.get(id) || {};
-      dlg(`${it.name || ''}님 메모`, `<p class="muted">${it.date ? fmtD(it.date) + ' ' + esc(it.time) + ' · ' : ''}시술 금액 ${won(it.total)}${it.deposit && it.paidAt ? ` (예약금 ${won(it.deposit)} 받음)` : ''}</p>
+      dlg(`${it.name || ''}님 메모`, `<p class="muted">${it.date ? fmtD(it.date) + ' ' + esc(it.time) + ' · ' : ''}예상 금액 ${won((it.total || 0) + (it.extra || 0))}${it.deposit && it.paidAt ? ` (예약금 ${won(it.deposit)} 받음)` : ''}</p>
         <p class="muted">손님에게는 보이지 않아요.</p>
         <label class="f" for="mDisc">할인 금액</label><input class="t" id="mDisc" inputmode="numeric" placeholder="예: 3000" value="${m.disc || ''}">
-        <label class="f" for="mPaid">실제로 받은 금액 (예약금 포함)</label><input class="t" id="mPaid" inputmode="numeric" placeholder="예: ${num(Math.max(0, (it.total || 0) - (m.disc || 0)))}" value="${m.paid || ''}">
+        <label class="f" for="mPaid">실제로 받은 금액 (예약금 포함)</label><input class="t" id="mPaid" inputmode="numeric" placeholder="예: ${num(Math.max(0, (it.total || 0) + (it.extra || 0) - (m.disc || 0)))}" value="${m.paid || ''}">
         <label class="f" for="mNote">메모</label><textarea id="mNote" maxlength="500" placeholder="예: 생일이라 3천원 할인, 현금으로 받음">${esc(m.note || '')}</textarea>`,
         [{ t: '닫기' }, { t: '저장', cls: 'main', fn: async () => {
           const disc = toNum($('mDisc').value), paid = toNum($('mPaid').value), note = $('mNote').value.trim().slice(0, 500);
